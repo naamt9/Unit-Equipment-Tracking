@@ -926,7 +926,7 @@
 
           <div class="card">
             <h3 class="title-md mb-1">הערות בכתב ותיעוד מצולם</h3>
-            <p id="transfer-note-hint" class="text-xs text-muted mb-2">ההערה נשלחת למקבל ולתראת המפקד (חובה במקרה של חוסר)</p>
+            <p id="transfer-note-hint" class="text-xs text-muted mb-2">ההערה נשלחת למקבל ולהתראת המפקד (חובה במקרה של חוסר)</p>
             <textarea id="transfer-note" class="textarea" placeholder="הערות למקבל ולמפקד..."></textarea>
 
             <div class="photo-actions">
@@ -982,7 +982,7 @@
               <h2 class="title-lg">סיכום משימה — <span id="summary-mission-name"></span></h2>
               <span id="summary-count-badge" class="badge badge-dark">0 סיכומים</span>
             </div>
-            <p class="text-xs text-muted">טופס קבוע לסיכום יומי פתוח לצפייה לכולם.</p>
+            <p class="text-xs text-muted">טופס קבוע לסיכום יומי פתוח לצפייה ולייצוא ל-WhatsApp.</p>
           </div>
 
           <div class="card">
@@ -1032,6 +1032,14 @@
               </div>
               <button type="submit" id="btn-submit-summary" class="btn btn-primary w-full">שמור ופרסם סיכום משימה</button>
             </form>
+
+            <div id="post-summary-card" class="card-success mt-3 hidden">
+              <div class="title-sm">הסיכום נשמר — מוכן לייצוא ל-WhatsApp</div>
+              <div class="flex gap-2 mt-2">
+                <button type="button" id="btn-post-sum-wa" class="btn btn-whatsapp btn-sm flex-1">ייצא ל-WhatsApp</button>
+                <button type="button" id="btn-post-sum-copy" class="btn btn-outline btn-sm flex-1">העתק טקסט</button>
+              </div>
+            </div>
           </div>
 
           <div class="card">
@@ -1228,6 +1236,10 @@
         <button type="button" class="btn btn-xs btn-secondary" onclick="closeSummaryModal()">סגור</button>
       </div>
       <div id="summary-modal-content"></div>
+      <div class="flex gap-2 mt-3">
+        <button type="button" id="btn-modal-sum-wa" class="btn btn-whatsapp btn-sm flex-1">ייצא ל-WhatsApp</button>
+        <button type="button" id="btn-modal-sum-copy" class="btn btn-outline btn-sm flex-1">העתק טקסט</button>
+      </div>
     </div>
   </div>
 
@@ -1656,6 +1668,36 @@
     }
     function openSMS(phone, text) {
       window.location.href = `sms:${normalizePhone(phone)}?&body=${encodeURIComponent(text)}`;
+    }
+
+    function formatSummaryForWhatsApp(s) {
+      const mName = getMissionObj(s.missionId).fullName;
+      const advLines = [
+        s.advance1 && `מקדים 1: ${s.advance1}`,
+        s.advance2 && `מקדים 2: ${s.advance2}`,
+        s.advance3 && `מקדים 3: ${s.advance3}`
+      ].filter(Boolean).join('\n');
+      return [
+        `*סיכום משימה — ${mName}*`,
+        `תאריך: ${fmtDate(s.createdAt)}`,
+        `צמוד: ${s.tzamud || '—'}`,
+        `מפקד בכיר: ${s.senior || '—'}`,
+        `נהג: ${s.driver || '—'}`,
+        `נוכח לילה: ${s.night || '—'}`,
+        advLines,
+        `*שימור:* ${s.sustain || '—'}`,
+        `*שיפור:* ${s.improve || '—'}`,
+        `נכתב ע"י: ${s.authorName || '—'}`
+      ].filter(Boolean).join('\n');
+    }
+
+    async function copyText(text) {
+      try {
+        await navigator.clipboard.writeText(text);
+        showToast('הסיכום הועתק ללוח', 'success');
+      } catch (_) {
+        showToast('לא ניתן להעתיק אוטומטית בדפדפן זה', 'warning');
+      }
     }
 
     const storage = {
@@ -2199,7 +2241,7 @@
       const btn = document.getElementById('btn-submit-summary');
       btn.disabled = true; btn.textContent = 'שומר...';
       try {
-        await addDoc(colRef('mission_summaries'), {
+        const payload = {
           missionId: state.activeMissionId,
           tzamud, senior, driver, night,
           advance1: adv1, advance2: adv2, advance3: adv3,
@@ -2208,7 +2250,8 @@
           authorId: state.user.id,
           authorName: state.user.name,
           createdAt: Date.now()
-        });
+        };
+        await addDoc(colRef('mission_summaries'), payload);
         const advSummary = [adv1 && `מקדים 1: ${adv1}`, adv2 && `מקדים 2: ${adv2}`, adv3 && `מקדים 3: ${adv3}`].filter(Boolean).join(' | ');
         await addDoc(colRef('commander_alerts'), {
           missionId: state.activeMissionId,
@@ -2220,6 +2263,11 @@
           createdAt: Date.now()
         });
         document.getElementById('summary-form').reset();
+
+        const waText = formatSummaryForWhatsApp(payload);
+        document.getElementById('btn-post-sum-wa').onclick = () => openWhatsApp('', waText);
+        document.getElementById('btn-post-sum-copy').onclick = () => copyText(waText);
+        document.getElementById('post-summary-card').classList.remove('hidden');
         showToast('סיכום המשימה נשמר ופורסם', 'success');
       } catch (err) {
         showToast('שגיאה בשמירת הסיכום', 'error');
@@ -2250,6 +2298,9 @@
         <div class="card-success mb-2 text-xs"><strong>שימור:</strong><div class="mt-1" style="white-space:pre-wrap;">${esc(s.sustain)}</div></div>
         <div class="card-warning text-xs"><strong>שיפור:</strong><div class="mt-1" style="white-space:pre-wrap;">${esc(s.improve)}</div></div>
       `;
+      const waText = formatSummaryForWhatsApp(s);
+      document.getElementById('btn-modal-sum-wa').onclick = () => openWhatsApp('', waText);
+      document.getElementById('btn-modal-sum-copy').onclick = () => copyText(waText);
       document.getElementById('modal-summary-view').classList.remove('hidden');
     };
     window.closeSummaryModal = () => document.getElementById('modal-summary-view').classList.add('hidden');
