@@ -573,6 +573,7 @@
     .summary-row { cursor: pointer; transition: background 0.15s; }
     .summary-row:hover { background: var(--blue-50); }
     .summary-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .summary-grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 
     .bottom-nav {
       position: fixed;
@@ -925,7 +926,7 @@
 
           <div class="card">
             <h3 class="title-md mb-1">הערות בכתב ותיעוד מצולם</h3>
-            <p id="transfer-note-hint" class="text-xs text-muted mb-2">ההערה נשלחת למקבל ולהתראת המפקד (חובה במקרה של חוסר)</p>
+            <p id="transfer-note-hint" class="text-xs text-muted mb-2">ההערה נשלחת למקבל ולתראת המפקד (חובה במקרה של חוסר)</p>
             <textarea id="transfer-note" class="textarea" placeholder="הערות למקבל ולמפקד..."></textarea>
 
             <div class="photo-actions">
@@ -974,7 +975,7 @@
           <div id="incoming-list"></div>
         </section>
 
-        <!-- TAB 4: MISSION SUMMARY (NEW) -->
+        <!-- TAB 4: MISSION SUMMARY -->
         <section id="tab-summary" class="tab-section hidden">
           <div class="card">
             <div class="flex items-center justify-between gap-2 mb-1">
@@ -1003,8 +1004,22 @@
                   <input type="text" id="sum-driver" class="input" placeholder="שם הנהג" />
                 </div>
                 <div class="form-group">
-                  <label class="form-label">מקדמים</label>
-                  <input type="text" id="sum-advance" class="input" placeholder="שמות המקדמים" />
+                  <label class="form-label">נוכח לילה</label>
+                  <input type="text" id="sum-night" class="input" placeholder="שם נוכח לילה" />
+                </div>
+              </div>
+              <div class="summary-grid-3">
+                <div class="form-group">
+                  <label class="form-label">מקדים 1</label>
+                  <input type="text" id="sum-adv1" class="input" placeholder="שם מקדים 1" />
+                </div>
+                <div class="form-group">
+                  <label class="form-label">מקדים 2</label>
+                  <input type="text" id="sum-adv2" class="input" placeholder="שם מקדים 2" />
+                </div>
+                <div class="form-group">
+                  <label class="form-label">מקדים 3</label>
+                  <input type="text" id="sum-adv3" class="input" placeholder="שם מקדים 3" />
                 </div>
               </div>
               <div class="form-group">
@@ -1027,8 +1042,8 @@
                   <tr>
                     <th>תאריך</th>
                     <th>צמוד</th>
-                    <th>מפקד בכיר</th>
-                    <th>כותב</th>
+                    <th>נוכח לילה</th>
+                    <th>מקדימים</th>
                   </tr>
                 </thead>
                 <tbody id="summary-table-body"></tbody>
@@ -1136,7 +1151,10 @@
                   <h3 class="title-md">מצב חתימות חי — <span id="status-mission-name"></span></h3>
                   <p class="text-2xs text-muted mt-1">מי חתום כרגע על כל פריט במשימה הנבחרת</p>
                 </div>
-                <button type="button" class="btn btn-sm btn-primary shrink-0" onclick="exportHistoryCSV()">ייצוא CSV</button>
+                <div class="flex gap-1 shrink-0">
+                  <button type="button" class="btn btn-sm btn-primary" onclick="exportHistoryCSV()">ייצוא CSV</button>
+                  <button type="button" class="btn btn-sm btn-danger-outline" onclick="openResetMissionModal()">נקה היסטוריה</button>
+                </div>
               </div>
               <div id="cmd-custody-list"></div>
             </div>
@@ -1180,6 +1198,25 @@
           <span id="nav-commander-badge" class="nav-badge hidden">0</span>
         </button>
       </nav>
+    </div>
+  </div>
+
+  <!-- MODAL: RESET MISSION HISTORY & RETURN TO POOL -->
+  <div id="modal-reset-mission" class="modal-overlay hidden">
+    <div class="modal-card">
+      <h3 class="title-lg mb-2" style="color:var(--red-700);">אישור ניקוי היסטוריה והחזרת ציוד למאגר</h3>
+      <p id="reset-mission-desc" class="text-xs text-muted mb-2"></p>
+      <div class="card-danger text-xs mb-3">
+        פעולה זו תמחק את כל רשומות ההיסטוריה והחתימות של המשימה הנבחרת ותחזיר את כל הציוד למאגר (ללא מחזיק פעיל). מומלץ לייצא CSV לפני כן.
+      </div>
+      <div class="form-group">
+        <label class="form-label">הקלד <strong>איפוס</strong> לאישור סופי:</label>
+        <input type="text" id="reset-confirm-input" class="input" placeholder="איפוס" />
+      </div>
+      <div class="flex gap-2">
+        <button type="button" class="btn btn-secondary flex-1" onclick="closeResetMissionModal()">ביטול</button>
+        <button type="button" id="btn-confirm-reset-mission" class="btn btn-danger flex-1" onclick="confirmResetMission()">כן, אני בטוח — נקה</button>
+      </div>
     </div>
   </div>
 
@@ -1545,6 +1582,7 @@
       passwordRequests: [],
       auditLogs: [],
       commanders: [],
+      poolResetAt: {},
       activeMissionId: 'pnina',
       activeTab: 'equipment',
       cmdSub: 'commanders',
@@ -1631,6 +1669,7 @@
         equipment: state.equipment,
         summaries: state.summaries,
         commanders: state.commanders,
+        poolResetAt: state.poolResetAt,
         updatedAt: Date.now()
       }));
     }
@@ -1643,6 +1682,7 @@
         if (Array.isArray(parsed.equipment) && parsed.equipment.length) state.equipment = parsed.equipment;
         if (Array.isArray(parsed.summaries)) state.summaries = parsed.summaries;
         if (Array.isArray(parsed.commanders)) state.commanders = parsed.commanders;
+        if (parsed.poolResetAt && typeof parsed.poolResetAt === 'object') state.poolResetAt = parsed.poolResetAt;
       } catch (_) {}
     }
 
@@ -1813,6 +1853,17 @@
         saveLocalBackup();
         renderAll();
       }, (err) => console.error('Commanders err:', err)));
+
+      state.unsubs.push(onSnapshot(colRef('missions'), (snap) => {
+        const resets = {};
+        snap.docs.forEach(d => {
+          const data = d.data();
+          if (data.poolResetAt) resets[d.id] = data.poolResetAt;
+        });
+        state.poolResetAt = resets;
+        saveLocalBackup();
+        renderAll();
+      }, (err) => console.error('Missions err:', err)));
 
       state.unsubs.push(onSnapshot(colRef('mission_equipment'), (snap) => {
         state.equipment = snap.docs.map(d => ({ id: d.id, ...d.data(), missionId: d.data().missionId || 'pnina' }))
@@ -2083,6 +2134,53 @@
     const missionTransfers = (mId = state.activeMissionId) => state.transfers.filter(t => t.missionId === mId);
     const missionSummaries = (mId = state.activeMissionId) => state.summaries.filter(s => s.missionId === mId);
 
+    // RESET MISSION HISTORY & RETURN TO POOL
+    window.openResetMissionModal = () => {
+      if (!isEffectiveCommander()) return;
+      const mObj = getMissionObj(state.activeMissionId);
+      const count = missionTransfers().length;
+      document.getElementById('reset-mission-desc').textContent =
+        `אתה עומד למחוק ${count} רשומות היסטוריה של ${mObj.fullName} ולהחזיר את כל הציוד למאגר.`;
+      document.getElementById('reset-confirm-input').value = '';
+      document.getElementById('modal-reset-mission').classList.remove('hidden');
+    };
+    window.closeResetMissionModal = () => document.getElementById('modal-reset-mission').classList.add('hidden');
+    window.confirmResetMission = async () => {
+      if (!isEffectiveCommander()) return;
+      if (isOffline()) return showToast('אין קליטה — לא ניתן לנקות היסטוריה', 'error');
+      const typed = document.getElementById('reset-confirm-input').value.trim();
+      if (typed !== 'איפוס') return showToast('יש להקליד "איפוס" לאישור', 'warning');
+
+      const mId = state.activeMissionId;
+      const mObj = getMissionObj(mId);
+      const btn = document.getElementById('btn-confirm-reset-mission');
+      btn.disabled = true; btn.textContent = 'מנקה...';
+
+      try {
+        const toDelete = state.transfers.filter(t => t.missionId === mId);
+        const batch = writeBatch(db);
+        toDelete.forEach(t => batch.delete(docRef('transfers', t.id)));
+        const resetTs = Date.now();
+        batch.set(docRef('missions', mId), { id: mId, name: mObj.name, poolResetAt: resetTs, updatedAt: resetTs }, { merge: true });
+        await batch.commit();
+
+        await addDoc(colRef('audit_logs'), {
+          missionId: mId, category: 'equipment',
+          action: `ניקוי היסטוריה (${toDelete.length} רשומות) והחזרת ציוד למאגר`,
+          byName: state.user.name, createdAt: Date.now()
+        });
+
+        state.transferDraft = {};
+        syncTransferDraft();
+        closeResetMissionModal();
+        showToast(`ההיסטוריה של ${mObj.fullName} נוקתה והציוד הוחזר למאגר`, 'success');
+      } catch (err) {
+        showToast('שגיאה בניקוי ההיסטוריה', 'error');
+      } finally {
+        btn.disabled = false; btn.textContent = 'כן, אני בטוח — נקה';
+      }
+    };
+
     // MISSION SUMMARY
     window.handleSubmitSummary = async (e) => {
       e.preventDefault();
@@ -2090,7 +2188,10 @@
       const tzamud = document.getElementById('sum-tzamud').value.trim();
       const senior = document.getElementById('sum-senior').value.trim();
       const driver = document.getElementById('sum-driver').value.trim();
-      const advance = document.getElementById('sum-advance').value.trim();
+      const night = document.getElementById('sum-night').value.trim();
+      const adv1 = document.getElementById('sum-adv1').value.trim();
+      const adv2 = document.getElementById('sum-adv2').value.trim();
+      const adv3 = document.getElementById('sum-adv3').value.trim();
       const sustain = document.getElementById('sum-sustain').value.trim();
       const improve = document.getElementById('sum-improve').value.trim();
       if (!tzamud || !senior || !sustain || !improve) return showToast('יש למלא שדות חובה', 'warning');
@@ -2100,17 +2201,21 @@
       try {
         await addDoc(colRef('mission_summaries'), {
           missionId: state.activeMissionId,
-          tzamud, senior, driver, advance, sustain, improve,
+          tzamud, senior, driver, night,
+          advance1: adv1, advance2: adv2, advance3: adv3,
+          advance: [adv1, adv2, adv3].filter(Boolean).join(', '),
+          sustain, improve,
           authorId: state.user.id,
           authorName: state.user.name,
           createdAt: Date.now()
         });
+        const advSummary = [adv1 && `מקדים 1: ${adv1}`, adv2 && `מקדים 2: ${adv2}`, adv3 && `מקדים 3: ${adv3}`].filter(Boolean).join(' | ');
         await addDoc(colRef('commander_alerts'), {
           missionId: state.activeMissionId,
           eventType: 'mission_summary',
           fromName: state.user.name,
           toName: 'סיכום משימה',
-          note: `צמוד: ${tzamud} | מפקד בכיר: ${senior} | שימור: ${sustain} | שיפור: ${improve}`,
+          note: `צמוד: ${tzamud} | מפקד בכיר: ${senior}${night ? ' | נוכח לילה: ' + night : ''}${advSummary ? ' | ' + advSummary : ''} | שימור: ${sustain} | שיפור: ${improve}`,
           resolved: false,
           createdAt: Date.now()
         });
@@ -2131,11 +2236,16 @@
           <div class="flex justify-between mb-1"><strong>${esc(getMissionObj(s.missionId).fullName)}</strong><span class="text-muted tabular">${fmtDate(s.createdAt)}</span></div>
           <div>נכתב ע"י: <strong>${esc(s.authorName)}</strong></div>
         </div>
-        <div class="summary-grid-2 mb-3">
+        <div class="summary-grid-2 mb-2">
           <div class="card-soft text-xs"><div class="text-2xs text-muted">צמוד</div><strong>${esc(s.tzamud)}</strong></div>
           <div class="card-soft text-xs"><div class="text-2xs text-muted">מפקד בכיר</div><strong>${esc(s.senior)}</strong></div>
           <div class="card-soft text-xs"><div class="text-2xs text-muted">נהג</div><strong>${esc(s.driver || '—')}</strong></div>
-          <div class="card-soft text-xs"><div class="text-2xs text-muted">מקדמים</div><strong>${esc(s.advance || '—')}</strong></div>
+          <div class="card-soft text-xs"><div class="text-2xs text-muted">נוכח לילה</div><strong>${esc(s.night || '—')}</strong></div>
+        </div>
+        <div class="summary-grid-3 mb-3">
+          <div class="card-soft text-xs"><div class="text-2xs text-muted">מקדים 1</div><strong>${esc(s.advance1 || '—')}</strong></div>
+          <div class="card-soft text-xs"><div class="text-2xs text-muted">מקדים 2</div><strong>${esc(s.advance2 || '—')}</strong></div>
+          <div class="card-soft text-xs"><div class="text-2xs text-muted">מקדים 3</div><strong>${esc(s.advance3 || '—')}</strong></div>
         </div>
         <div class="card-success mb-2 text-xs"><strong>שימור:</strong><div class="mt-1" style="white-space:pre-wrap;">${esc(s.sustain)}</div></div>
         <div class="card-warning text-xs"><strong>שיפור:</strong><div class="mt-1" style="white-space:pre-wrap;">${esc(s.improve)}</div></div>
@@ -2150,14 +2260,17 @@
       document.getElementById('summary-table-mission').textContent = mObj.fullName;
       document.getElementById('summary-count-badge').textContent = `${list.length} סיכומים`;
       document.getElementById('summary-empty-msg').classList.toggle('hidden', list.length > 0);
-      document.getElementById('summary-table-body').innerHTML = list.map(s => `
-        <tr class="summary-row" onclick="openSummaryModal('${esc(s.id)}')">
-          <td class="tabular">${fmtDate(s.createdAt)}</td>
-          <td><strong>${esc(s.tzamud)}</strong></td>
-          <td>${esc(s.senior)}</td>
-          <td>${esc(s.authorName)}</td>
-        </tr>
-      `).join('');
+      document.getElementById('summary-table-body').innerHTML = list.map(s => {
+        const adv = [s.advance1, s.advance2, s.advance3].filter(Boolean).join(', ') || s.advance || '—';
+        return `
+          <tr class="summary-row" onclick="openSummaryModal('${esc(s.id)}')">
+            <td class="tabular">${fmtDate(s.createdAt)}</td>
+            <td><strong>${esc(s.tzamud)}</strong></td>
+            <td>${esc(s.night || '—')}</td>
+            <td>${esc(adv)}</td>
+          </tr>
+        `;
+      }).join('');
     }
 
     // EQUIPMENT OPS
@@ -2357,7 +2470,12 @@
 
     // CUSTODY & HANDOVER
     function computeCustody(mId = state.activeMissionId) {
-      const latest = missionTransfers(mId).find(t => t.type !== 'correction' && (t.status === 'approved' || t.status === 'discrepancy_reported'));
+      const resetTs = state.poolResetAt[mId] || 0;
+      const latest = missionTransfers(mId).find(t =>
+        t.type !== 'correction' &&
+        (t.status === 'approved' || t.status === 'discrepancy_reported') &&
+        (t.confirmedAt || t.createdAt || 0) > resetTs
+      );
       const custody = {};
       if (!latest) return custody;
       (latest.items || []).forEach(it => {
@@ -2835,7 +2953,7 @@
         const c = custody[eq.id];
         const holderHtml = eq.type === 'check'
           ? '<span class="badge badge-slate">בדיקה</span>'
-          : (c ? `<span class="badge badge-blue">אצל ${esc(c.holderName)} (${c.qty})</span>` : '<span class="badge badge-slate">טרם נחתם</span>');
+          : (c ? `<span class="badge badge-blue">אצל ${esc(c.holderName)} (${c.qty})</span>` : '<span class="badge badge-slate">במאגר</span>');
 
         if (effCmd) {
           return `
@@ -3100,7 +3218,7 @@
                 <div class="title-sm">${esc(eq.name)}</div>
                 <div class="text-2xs text-muted tabular">תקן: ${eq.qty}${c ? ' | עודכן: ' + fmtDate(c.updatedAt) : ''}</div>
               </div>
-              ${c ? `<span class="badge badge-blue">${esc(c.holderName)} (${c.qty})</span>` : '<span class="badge badge-slate">טרם נחתם</span>'}
+              ${c ? `<span class="badge badge-blue">${esc(c.holderName)} (${c.qty})</span>` : '<span class="badge badge-slate">במאגר</span>'}
             </div>
           `;
         }).join('');
