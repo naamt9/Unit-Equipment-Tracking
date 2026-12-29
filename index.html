@@ -491,6 +491,7 @@
       align-items: center;
       justify-content: center;
     }
+    .stepper-btn:active { background: var(--slate-200); }
     .stepper-val { min-width: 24px; text-align: center; font-size: 14px; font-weight: 700; font-variant-numeric: tabular-nums; }
 
     .switch { position: relative; display: inline-block; width: 44px; height: 25px; flex-shrink: 0; }
@@ -981,12 +982,16 @@
 
           <div id="cmd-panel-commanders">
             <div class="card">
-              <h3 class="title-md mb-2">שמות מראש למשימה — <span id="roster-cmd-mission"></span></h3>
+              <div class="flex items-center justify-between mb-2">
+                <h3 class="title-md">שמות מראש למשימה — <span id="roster-cmd-mission"></span></h3>
+                <span id="roster-count-badge" class="badge badge-dark">0</span>
+              </div>
+              <input type="text" id="roster-search" class="input mb-2" placeholder="חיפוש שם ברשימה..." oninput="renderAll()" />
               <form onsubmit="handleAddRosterForm(event)" class="flex gap-2 mb-2">
                 <input type="text" id="cmd-roster-input" class="input flex-1" required placeholder="הוסף שם למשימה" />
                 <button type="submit" class="btn btn-primary btn-sm shrink-0">הוסף</button>
               </form>
-              <div id="cmd-roster-list"></div>
+              <div id="cmd-roster-list" style="max-height:240px; overflow-y:auto;"></div>
             </div>
 
             <div class="card">
@@ -1210,6 +1215,38 @@
       { id: 'pnina_sheets', name: 'אין מצעים על המיטות', qty: 1, type: 'check', order: 8, missionId: 'pnina' }
     ];
 
+    const DEFAULT_ROSTER_NAMES = [
+      'יובל בר שלום', 'ידידיה עמר', 'שלמה סעדה', 'גור גונן', 'אייזק איבארה', 'אופיר דוד כהן',
+      'מייק אנגל', 'עופר מור', 'לירון דיין', 'עוגן גולדשמידט', 'עמית כהן', 'אמיר סגל',
+      'שגיא בקיש', 'יואל חנן רווח', 'שילה נעמת', 'עופרי עמירה', 'צור אלפי', 'אילון עומר',
+      'נועם שלם עדקי', 'עילי עיני', 'גור בנש רביב', 'ינון בן ברוך', 'עמית שנקר רבינוביץ', 'רן שמש',
+      'מאור נקוה', 'עמית ברגמן', 'גיא טוקר', 'ולדיסלב איגנטנקו', 'זיו ידידיה רויטבורד', 'מתן אלעד',
+      'אופק בר און', 'משה ברששת', 'תבור רוזנר', 'נדב יעקב', 'אלכס דיוזב', 'עומר כהן',
+      'עידו סטנהיל', 'עומר אידלברג', 'ניר לוין', 'אליעד בן חורין', 'אהרון לוין', 'רון קזנוביץ',
+      'שמואל מאיר', 'עזר דנין', 'שילה אהרון טביביאן', 'עמית פידל', 'עמרי לוי', 'ירון כהן',
+      'יגאל קובגן', 'אלמוג אלטמן', 'איתמר בצלאל', 'אליהו בוקארא', 'אורן דגו', 'תומר פומרנץ',
+      'דוד לגזיאל', 'שני אקוקה', 'שי סיידוף', 'מטר פארן', 'לאון קופל', 'יניב גוזי',
+      'איתי בסן', 'איתי נאמן', 'אלון נאור', 'עידו שמאי', 'אביעד טגניה', 'שי אברגיל',
+      'שחר פרידלר', 'רותם חן אוזן', 'מקסים קורוטין', 'יעקב בוגדנוב', 'ישראל דריהם', 'זיו מויאל',
+      'ינון קדוש', 'יוסף חיים איתן', 'גאי קוריאט', 'סרגיי פסנקו', 'עידן שלומי ממן', 'דותן בן אלי',
+      'גילעד אדמתי', 'יקיר חן', 'אוראל סעדיה', 'אורי לוי', 'נפתלי מוס', 'ליאור קרני',
+      'חובב כהן', 'נדב שחורי', 'בר דה כהן', 'גיא גולדפרב', 'שקד קידר', 'דניאל יוסף',
+      'קווין יעקב קורסיה', 'אמיתי צמח', 'דן רזניקוב', 'סרגיי ברקוביץ', 'אוהד כהן ארזי', 'רמי איבגי',
+      'מתן סבח', 'ירדן קובי', 'תובל יולביץ', 'אליאל בונס', 'יהושע פארן', 'רועי הרמלין',
+      'גיל מינצקר', 'דניאל פישר', 'אבישי יוסף חי', 'גלעד אדמון זליג', 'מוחתאר בעיני', 'דולב טרבולסי',
+      'משה גויטע', 'יואל ביטון', 'תומר לוי', 'יונתן בר און', 'תמיר חי זקן', 'דורון קפון',
+      'יותם דחבש', 'פז טפירו', 'יצחק אביב', 'יובל דחים', 'אפרים זליג', 'תומר אלוני',
+      'עמית צבי ויינר', 'עמוס דוד מיכאלי', 'משה כהן', 'יצחק בובליל', 'יוסף יצחק אטנר', 'יובל שפר',
+      'יובל דגוני', 'חן כהן', 'זיו שלמה רודן', 'גיא אברהמי', 'אסף שמואל וינשטיין', 'אסף לבנון',
+      'אברהם פרטוש', 'פיטר אורטוב', 'מתניה מהצרי', 'רותם טוראל', 'נועם מלול', 'עוז בנודיז',
+      'יורה קארול', 'טל חנן', 'בן פינס', 'אלירן אילוז', 'גיא שלום', 'ליאור קוסטינסקי',
+      'בן עובדיה', 'שמריהו אבלמן', 'דמיטרי בכרך', 'עידן גורמן', 'עדיאל אליהו ששון', 'אסף יוסף',
+      'יונתן סולמי', 'יששכר אורטיז', 'רון בצלאל', 'שמעון אלקובי', 'הוד פרץ', 'חיים לוי',
+      'עירון יבלוצ\'ניק', 'עמרי שאול מגן', 'רן שמחי', 'תמיר רינהרץ', 'רונן מרקוביץ', 'נריה גרנביץ',
+      'ירדן בן חמו', 'עדי מורן', 'גולן בוזגלו', 'דימה ולדין', 'עומר יוסף', 'יובל עופר',
+      'דקל קרר', 'יוסי שאבי', 'אמיר קימחי', 'סהר ברדה', 'מקס רוזנבלום'
+    ];
+
     const appId = 'equipment-signoff-unit-v3';
     const firebaseConfig = {
       apiKey: "AIzaSyD0x_uM-0lF3In1QAS8EZmLUd1zfL6QSPA",
@@ -1273,6 +1310,13 @@
       const mName = getMissionObj(s.missionId).fullName;
       const advLines = [s.advance1 && `מקדים 1: ${s.advance1}`, s.advance2 && `מקדים 2: ${s.advance2}`, s.advance3 && `מקדים 3: ${s.advance3}`].filter(Boolean).join('\n');
       return [`*סיכום משימה — ${mName}*`, `תאריך: ${fmtDate(s.createdAt)}`, `צמוד: ${s.tzamud}`, `מפקד בכיר: ${s.senior}`, `נהג: ${s.driver || '—'}`, `נוכח לילה: ${s.night || '—'}`, advLines, `*שימור:* ${s.sustain}`, `*שיפור:* ${s.improve}`].filter(Boolean).join('\n');
+    }
+
+    function getMissionRosterNames(mId = state.activeMissionId) {
+      const set = new Map();
+      DEFAULT_ROSTER_NAMES.forEach(n => set.set(n.toLowerCase(), n));
+      state.roster.filter(r => r.missionId === mId).forEach(r => set.set((r.name || '').trim().toLowerCase(), (r.name || '').trim()));
+      return Array.from(set.values()).sort((a, b) => a.localeCompare(b, 'he'));
     }
 
     function compressImageFile(file) {
@@ -1374,7 +1418,7 @@
 
     async function addRosterName(name) {
       const clean = (name || '').trim(); if (!clean || isOffline()) return;
-      if (state.roster.some(r => r.missionId === state.activeMissionId && r.name.toLowerCase() === clean.toLowerCase())) return showToast('השם כבר קיים במשימה', 'info');
+      if (getMissionRosterNames().some(n => n.toLowerCase() === clean.toLowerCase())) return showToast('השם כבר קיים במשימה', 'info');
       await addDoc(colRef('mission_roster'), { missionId: state.activeMissionId, name: clean, createdAt: Date.now() });
       showToast(`נוסף למשימה: ${clean}`, 'success');
     }
@@ -1557,11 +1601,10 @@
         return `<div class="item-row"><div><div class="title-sm">${esc(eq.name)}</div><div class="mt-1">${holder}</div></div>${effCmd ? `<div class="flex items-center gap-1">${eq.type === 'item' ? `<div class="stepper"><button class="stepper-btn" onclick="adjustEquipmentQty('${esc(eq.id)}',-1)">-</button><span class="stepper-val">${eq.qty}</span><button class="stepper-btn" onclick="adjustEquipmentQty('${esc(eq.id)}',1)">+</button></div>` : ''}<button class="btn btn-xs btn-outline" onclick="openEqEditModal('${esc(eq.id)}')">${icon('edit',13)}</button><button class="btn btn-xs btn-danger-outline" onclick="openEqDeleteModal('${esc(eq.id)}')">${icon('trash',13)}</button></div>` : ''}</div>`;
       }).join('');
 
-      const names = state.roster.filter(r => r.missionId === state.activeMissionId).map(r => r.name);
-      const opts = names.length ? names : ['שילה', 'אלכס'];
+      const opts = getMissionRosterNames();
       document.getElementById('transfer-mission-name').textContent = mObj.fullName;
-      document.getElementById('transfer-from-select').innerHTML = opts.map(n => `<option value="${esc(n)}">${esc(n)}</option>`).join('');
-      document.getElementById('transfer-to-select').innerHTML = opts.map((n, i) => `<option value="${esc(n)}" ${i === 1 ? 'selected' : ''}>${esc(n)}</option>`).join('');
+      document.getElementById('transfer-from-select').innerHTML = opts.map(n => `<option value="${esc(n)}" ${n === 'שילה נעמת' ? 'selected' : ''}>${esc(n)}</option>`).join('');
+      document.getElementById('transfer-to-select').innerHTML = opts.map((n, i) => `<option value="${esc(n)}" ${n === 'אלכס דיוזב' || (n !== 'שילה נעמת' && i === 0) ? 'selected' : ''}>${esc(n)}</option>`).join('');
       document.getElementById('transfer-items-list').innerHTML = missionEquipment().map(eq => eq.type === 'check' ? `<div class="item-row"><div class="title-sm">${esc(eq.name)}</div><label class="switch"><input type="checkbox" ${state.transferDraft[eq.id] ?? true ? 'checked' : ''} onchange="toggleDraftCheck('${esc(eq.id)}',this.checked)" /><span class="slider"></span></label></div>` : `<div class="item-row"><div class="title-sm">${esc(eq.name)}</div><div class="stepper"><button class="stepper-btn" onclick="stepDraftItem('${esc(eq.id)}',-1)">-</button><span class="stepper-val">${Number(state.transferDraft[eq.id] ?? eq.qty)}</span><button class="stepper-btn" onclick="stepDraftItem('${esc(eq.id)}',1)">+</button></div></div>`).join('');
 
       const pending = missionTransfers().filter(t => t.status === 'pending_recipient');
@@ -1577,7 +1620,14 @@
       document.getElementById('history-list').innerHTML = missionTransfers().filter(t => !q || (t.fromName||'').toLowerCase().includes(q) || (t.toName||'').toLowerCase().includes(q)).map(t => `<div class="card"><div class="flex justify-between"><strong>${esc(t.fromName)} → ${esc(t.toName)}</strong><span class="badge ${t.status === 'approved' ? 'badge-green' : 'badge-amber'}">${t.status === 'approved' ? 'אושר' : 'ממתין'}</span></div><div class="text-2xs text-muted mt-1">${fmtDate(t.createdAt)}</div><div class="flex gap-2 mt-2">${t.senderSignature ? `<img src="${esc(t.senderSignature)}" class="sig-preview-img" />` : ''}${t.recipientSignature ? `<img src="${esc(t.recipientSignature)}" class="sig-preview-img" />` : ''}</div>${t.type !== 'correction' ? `<button class="btn btn-xs btn-outline w-full mt-2" onclick="openCorrectionModal('${esc(t.id)}')">צור רשומת תיקון</button>` : ''}</div>`).join('');
 
       document.getElementById('roster-cmd-mission').textContent = mObj.fullName;
-      document.getElementById('cmd-roster-list').innerHTML = state.roster.filter(r => r.missionId === state.activeMissionId).map(r => `<div class="item-row"><span>${esc(r.name)}</span><button class="btn btn-xs btn-danger-outline" onclick="removeRosterName('${esc(r.id)}')">הסר</button></div>`).join('');
+      const rq = (document.getElementById('roster-search')?.value || '').trim().toLowerCase();
+      const customRosterMap = new Map(state.roster.filter(r => r.missionId === state.activeMissionId).map(r => [(r.name||'').toLowerCase(), r.id]));
+      const filteredRoster = opts.filter(n => !rq || n.toLowerCase().includes(rq));
+      document.getElementById('roster-count-badge').textContent = opts.length;
+      document.getElementById('cmd-roster-list').innerHTML = filteredRoster.map(n => {
+        const rid = customRosterMap.get(n.toLowerCase());
+        return `<div class="item-row"><span>${esc(n)}</span>${rid ? `<button class="btn btn-xs btn-danger-outline" onclick="removeRosterName('${esc(rid)}')">הסר</button>` : '<span class="badge badge-slate">בסיס</span>'}</div>`;
+      }).join('');
       document.getElementById('cmd-count-badge').textContent = state.commanders.length;
       document.getElementById('cmd-active-list').innerHTML = state.commanders.map(em => `<div class="item-row"><span class="font-mono text-xs">${esc(em)}</span><button class="btn btn-xs btn-danger-outline" onclick="openRemoveCmdModal('${esc(em)}')">הסר</button></div>`).join('');
       document.getElementById('cmd-role-logs-list').innerHTML = state.auditLogs.filter(l => l.category === 'commander').slice(0, 20).map(l => `<div class="item-row"><div class="text-xs">${esc(l.action)}</div><span class="text-2xs text-muted">${fmtDate(l.createdAt)}</span></div>`).join('');
@@ -1612,6 +1662,10 @@
         await signInAnonymously(auth);
         const pninaSnap = await getDoc(docRef('missions', 'pnina'));
         if (!pninaSnap.exists() || !pninaSnap.data().seeded) { const b = writeBatch(db); PNINA_BASELINE_ITEMS.forEach(i => b.set(docRef('mission_equipment', i.id), i, { merge: true })); b.set(docRef('missions', 'pnina'), { seeded: true }, { merge: true }); await b.commit(); }
+        const rosterMetaSnap = await getDoc(docRef('settings', 'default_roster'));
+        if (!rosterMetaSnap.exists() || !rosterMetaSnap.data().seeded) {
+          await setDoc(docRef('settings', 'default_roster'), { seeded: true, count: DEFAULT_ROSTER_NAMES.length, updatedAt: Date.now() }, { merge: true });
+        }
 
         onSnapshot(docRef('settings', 'commanders'), s => { state.commanders = (s.data()?.emails || []).map(normEmail); renderAll(); });
         onSnapshot(colRef('missions'), s => { s.docs.forEach(d => { if (d.data().poolResetAt) state.poolResetAt[d.id] = d.data().poolResetAt; }); renderAll(); });
