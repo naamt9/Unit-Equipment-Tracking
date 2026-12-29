@@ -309,13 +309,6 @@
       padding: 10px 12px;
       color: var(--green-700);
     }
-    .card-info {
-      background: var(--blue-50);
-      border: 1px solid var(--blue-200);
-      border-radius: var(--radius);
-      padding: 10px 12px;
-      color: var(--blue-700);
-    }
 
     .quick-add-box {
       background: var(--slate-50);
@@ -750,7 +743,7 @@
       <button type="button" id="btn-retry-init" class="btn btn-outline btn-sm hidden mt-2" onclick="retryInit()">נסה להתחבר שוב</button>
     </div>
 
-    <!-- AUTH: MISSION DEVICE ENTRY + COMMANDER LOGIN -->
+    <!-- ENTRY: MISSION DEVICE + COMMANDER LOGIN -->
     <div id="screen-auth" class="auth-screen hidden">
       <div class="auth-hero">
         <div class="auth-hero-mark" id="hero-shield-slot"></div>
@@ -778,6 +771,9 @@
             <div class="form-group">
               <label class="form-label">סיסמה *</label>
               <input type="password" id="auth-password" class="input" required minlength="6" placeholder="הזן סיסמה" />
+            </div>
+            <div class="flex justify-end mb-2">
+              <button type="button" class="btn-link" onclick="openForgotModal()">שכחתי את הסיסמה</button>
             </div>
             <button type="submit" id="auth-submit-btn" class="btn btn-primary w-full">כניסת מפקד</button>
           </form>
@@ -849,7 +845,7 @@
           </div>
         </section>
 
-        <!-- TAB 2: TRANSFER (SAME DEVICE + ROSTER) -->
+        <!-- TAB 2: TRANSFER -->
         <section id="tab-transfer" class="tab-section hidden">
           <div class="card">
             <div class="flex items-center justify-between gap-2 mb-2">
@@ -1090,6 +1086,14 @@
           </div>
 
           <div id="cmd-panel-alerts" class="hidden">
+            <div id="cmd-pw-requests-wrap" class="card hidden" style="border-color:var(--amber-700); background:var(--amber-50);">
+              <div class="flex items-center justify-between mb-2">
+                <h3 class="title-md" style="color:var(--amber-700);">בקשות איפוס סיסמה ממתינות</h3>
+                <span id="cmd-pw-count" class="badge badge-amber">0</span>
+              </div>
+              <div id="cmd-pw-requests-list"></div>
+            </div>
+
             <div class="card">
               <div class="flex items-center justify-between gap-2 mb-2">
                 <h3 class="title-md">התראות וחוסרים בזמן אמת</h3>
@@ -1154,6 +1158,27 @@
   </div>
 
   <!-- MODALS -->
+  <div id="modal-forgot" class="modal-overlay hidden">
+    <div class="modal-card">
+      <div class="flex items-center justify-between mb-3">
+        <h3 class="title-lg">איפוס סיסמת מפקד</h3>
+        <button type="button" class="btn btn-xs btn-secondary" onclick="closeForgotModal()">סגור</button>
+      </div>
+      <div id="fp-err" class="card-danger text-xs font-bold mb-2 hidden"></div>
+      <div id="fp-ok" class="card-success text-xs font-bold mb-2 hidden"></div>
+      <form onsubmit="handleForgotByCode(event)">
+        <div class="form-group"><label class="form-label">אימייל מפקד *</label><input type="email" id="fp-code-id" class="input ltr text-left" required /></div>
+        <div class="form-group"><label class="form-label">קוד שחזור (4 ספרות) *</label><input type="text" id="fp-code-pin" class="input ltr text-left font-mono" maxlength="4" required /></div>
+        <div class="form-group"><label class="form-label">סיסמה חדשה *</label><input type="password" id="fp-code-newpass" class="input" minlength="6" required /></div>
+        <button type="submit" class="btn btn-primary w-full">אפס סיסמה</button>
+      </form>
+      <form onsubmit="handleForgotByCmd(event)" class="mt-3" style="border-top:1px solid var(--slate-200); padding-top:12px;">
+        <div class="form-group"><label class="form-label">או שלח בקשת איפוס למפקד אחר</label><input type="email" id="fp-cmd-id" class="input ltr text-left" required /></div>
+        <button type="submit" class="btn btn-outline w-full">שלח בקשת איפוס</button>
+      </form>
+    </div>
+  </div>
+
   <div id="modal-reset-mission" class="modal-overlay hidden">
     <div class="modal-card">
       <h3 class="title-lg mb-2" style="color:var(--red-700);">אישור ניקוי היסטוריה והחזרת ציוד למאגר</h3>
@@ -1236,6 +1261,7 @@
         <div class="flex-1"><label class="form-label">סוג</label><select id="edit-eq-type" class="select"><option value="item">ציוד (כמות)</option><option value="check">בדיקה (כן/לא)</option></select></div>
         <div style="width:90px;"><label class="form-label">כמות תקן</label><input type="number" id="edit-eq-qty" class="input text-center tabular" min="0" /></div>
       </div>
+      <div class="form-group"><label class="form-label">סיבת השינוי</label><input type="text" id="edit-eq-reason" class="input" /></div>
       <button type="button" class="btn btn-primary w-full" onclick="confirmEditEquipment()">שמור שינויים</button>
     </div>
   </div>
@@ -1244,6 +1270,7 @@
     <div class="modal-card">
       <h3 class="title-lg mb-2">הסרת פריט מהמשימה</h3>
       <p id="del-eq-msg" class="text-xs text-muted mb-3"></p>
+      <div class="form-group"><label class="form-label">סיבת ההסרה</label><input type="text" id="del-eq-reason" class="input" /></div>
       <div class="flex gap-2">
         <button type="button" class="btn btn-secondary flex-1" onclick="closeEqDeleteModal()">ביטול</button>
         <button type="button" class="btn btn-danger flex-1" onclick="confirmDeleteEquipment()">הסר פריט</button>
@@ -1356,7 +1383,7 @@
     const docRef = (n, id) => doc(db, 'artifacts', appId, 'public', 'data', n, id);
 
     const state = {
-      mode: 'device', // 'device' | 'commander'
+      mode: 'device',
       commanderEmail: '',
       commanders: [],
       roster: [],
@@ -1364,6 +1391,7 @@
       transfers: [],
       summaries: [],
       alerts: [],
+      passwordRequests: [],
       auditLogs: [],
       poolResetAt: {},
       activeMissionId: 'pnina',
@@ -1406,9 +1434,8 @@
       return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
     }
 
-    function openWhatsApp(phone, text) {
-      window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank');
-    }
+    function openWhatsApp(phone, text) { window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank'); }
+    function openSMS(phone, text) { window.location.href = `sms:?&body=${encodeURIComponent(text)}`; }
 
     function formatSummaryForWhatsApp(s) {
       const mName = getMissionObj(s.missionId).fullName;
@@ -1416,20 +1443,45 @@
       return [`*סיכום משימה — ${mName}*`, `תאריך: ${fmtDate(s.createdAt)}`, `צמוד: ${s.tzamud}`, `מפקד בכיר: ${s.senior}`, `נהג: ${s.driver || '—'}`, `נוכח לילה: ${s.night || '—'}`, advLines, `*שימור:* ${s.sustain}`, `*שיפור:* ${s.improve}`].filter(Boolean).join('\n');
     }
 
+    // Photos & Lightbox
+    function compressImageFile(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          const img = new Image();
+          img.onload = () => {
+            const MAX = 900; let w = img.width, h = img.height;
+            if (w > MAX || h > MAX) { if (w > h) { h = Math.round((h * MAX) / w); w = MAX; } else { w = Math.round((w * MAX) / h); h = MAX; } }
+            const c = document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d').drawImage(img, 0, 0, w, h);
+            resolve(c.toDataURL('image/jpeg', 0.72));
+          };
+          img.onerror = reject; img.src = ev.target.result;
+        };
+        reader.onerror = reject; reader.readAsDataURL(file);
+      });
+    }
+    window.handlePhotoFiles = async (e, target) => {
+      const files = Array.from(e.target.files || []); e.target.value = '';
+      const arr = target === 'transfer' ? state.transferPhotos : state.reviewPhotos;
+      for (const f of files.slice(0, 4 - arr.length)) arr.push(await compressImageFile(f));
+      renderPhotoPreviews(target);
+    };
+    function renderPhotoPreviews(target) {
+      const arr = target === 'transfer' ? state.transferPhotos : state.reviewPhotos;
+      const el = document.getElementById(target === 'transfer' ? 'transfer-photos-preview' : 'review-photos-preview');
+      if (!el) return;
+      el.innerHTML = arr.map((src, i) => `<div class="photo-thumb-wrap"><img src="${esc(src)}" class="photo-thumb" onclick="openLightbox('${esc(src)}')" /><button class="photo-remove-btn" onclick="removePhoto('${target}',${i})">${icon('x',12)}</button></div>`).join('');
+    }
+    window.removePhoto = (t, i) => { (t === 'transfer' ? state.transferPhotos : state.reviewPhotos).splice(i, 1); renderPhotoPreviews(t); };
+    window.openLightbox = (src) => { document.getElementById('lightbox-img').src = src; document.getElementById('lightbox').classList.remove('hidden'); };
+    window.closeLightbox = () => document.getElementById('lightbox').classList.add('hidden');
+
+    // Signatures
     const sigPads = {};
     function initSigPad(key, canvasId) {
-      const canvas = document.getElementById(canvasId);
-      if (!canvas) return;
-      const ctx = canvas.getContext('2d');
-      let drawing = false, hasInk = false;
-      const resize = () => {
-        const r = canvas.getBoundingClientRect();
-        if (!r.width) return;
-        const dpr = window.devicePixelRatio || 1;
-        canvas.width = r.width * dpr; canvas.height = r.height * dpr;
-        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-        ctx.lineWidth = 2.2; ctx.lineCap = 'round'; ctx.strokeStyle = '#0F172A';
-      };
+      const canvas = document.getElementById(canvasId); if (!canvas) return;
+      const ctx = canvas.getContext('2d'); let drawing = false, hasInk = false;
+      const resize = () => { const r = canvas.getBoundingClientRect(); if (!r.width) return; const dpr = window.devicePixelRatio || 1; canvas.width = r.width * dpr; canvas.height = r.height * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.lineWidth = 2.2; ctx.lineCap = 'round'; ctx.strokeStyle = '#0F172A'; };
       const pos = (e) => { const r = canvas.getBoundingClientRect(); const p = e.touches ? e.touches[0] : e; return { x: p.clientX - r.left, y: p.clientY - r.top }; };
       canvas.addEventListener('pointerdown', (e) => { e.preventDefault(); drawing = true; hasInk = true; const p = pos(e); ctx.beginPath(); ctx.moveTo(p.x, p.y); });
       canvas.addEventListener('pointermove', (e) => { if (!drawing) return; e.preventDefault(); const p = pos(e); ctx.lineTo(p.x, p.y); ctx.stroke(); });
@@ -1439,72 +1491,65 @@
     }
     window.clearSig = (k) => sigPads[k]?.clear();
 
+    // Entry & Auth
     window.enterDeviceMode = (missionId) => {
-      state.mode = 'device';
-      state.commanderEmail = '';
-      state.activeMissionId = missionId;
+      state.mode = 'device'; state.commanderEmail = ''; state.activeMissionId = missionId;
       localStorage.setItem(SESSION_KEY, JSON.stringify({ mode: 'device', missionId }));
       document.getElementById('screen-auth').classList.add('hidden');
       document.getElementById('screen-app').classList.remove('hidden');
-      switchTab('equipment');
-      renderAll();
+      switchTab('equipment'); renderAll();
     };
-
     window.handleCommanderAuth = async (e) => {
       e.preventDefault();
-      const errEl = document.getElementById('auth-error');
-      errEl.classList.add('hidden');
+      const errEl = document.getElementById('auth-error'); errEl.classList.add('hidden');
       const email = normEmail(document.getElementById('auth-email').value);
       const pass = document.getElementById('auth-password').value;
       const snap = await getDoc(docRef('app_users', email));
-      if (!snap.exists() || !state.commanders.includes(email)) {
-        errEl.textContent = 'אין הרשאת מפקד לאימייל זה.';
-        errEl.classList.remove('hidden');
-        return;
-      }
-      if (snap.data().passHash !== await hashPassword(pass)) {
-        errEl.textContent = 'סיסמה שגויה.';
-        errEl.classList.remove('hidden');
-        return;
-      }
-      state.mode = 'commander';
-      state.commanderEmail = email;
+      if (!snap.exists() || !state.commanders.includes(email)) { errEl.textContent = 'אין הרשאת מפקד לאימייל זה.'; errEl.classList.remove('hidden'); return; }
+      if (snap.data().passHash !== await hashPassword(pass)) { errEl.textContent = 'סיסמה שגויה.'; errEl.classList.remove('hidden'); return; }
+      state.mode = 'commander'; state.commanderEmail = email;
       localStorage.setItem(SESSION_KEY, JSON.stringify({ mode: 'commander', email, missionId: state.activeMissionId }));
       document.getElementById('screen-auth').classList.add('hidden');
       document.getElementById('screen-app').classList.remove('hidden');
-      switchTab('commander');
-      renderAll();
+      switchTab('commander'); renderAll();
     };
-
     window.handleLogout = () => {
-      closeSettingsModal();
-      localStorage.removeItem(SESSION_KEY);
-      state.mode = 'device';
-      state.commanderEmail = '';
-      state.workerPreview = false;
+      closeSettingsModal(); localStorage.removeItem(SESSION_KEY);
+      state.mode = 'device'; state.commanderEmail = ''; state.workerPreview = false;
       document.getElementById('screen-app').classList.add('hidden');
       document.getElementById('screen-auth').classList.remove('hidden');
     };
 
-    const missionEquipment = (mId = state.activeMissionId) => state.equipment.filter(e => e.missionId === mId);
-    const missionTransfers = (mId = state.activeMissionId) => state.transfers.filter(t => t.missionId === mId);
-    const missionSummaries = (mId = state.activeMissionId) => state.summaries.filter(s => s.missionId === mId);
+    // Forgot Password Modal
+    window.openForgotModal = () => { document.getElementById('fp-err').classList.add('hidden'); document.getElementById('fp-ok').classList.add('hidden'); document.getElementById('modal-forgot').classList.remove('hidden'); };
+    window.closeForgotModal = () => document.getElementById('modal-forgot').classList.add('hidden');
+    window.handleForgotByCode = async (e) => {
+      e.preventDefault();
+      const em = normEmail(document.getElementById('fp-code-id').value);
+      const pin = document.getElementById('fp-code-pin').value.trim();
+      const np = document.getElementById('fp-code-newpass').value;
+      const snap = await getDoc(docRef('app_users', em));
+      if (!snap.exists() || snap.data().recoveryCode !== pin) { document.getElementById('fp-err').textContent = 'פרטים שגויים.'; document.getElementById('fp-err').classList.remove('hidden'); return; }
+      await updateDoc(docRef('app_users', em), { passHash: await hashPassword(np), updatedAt: Date.now() });
+      document.getElementById('fp-ok').textContent = 'הסיסמה אופסה.'; document.getElementById('fp-ok').classList.remove('hidden');
+    };
+    window.handleForgotByCmd = async (e) => {
+      e.preventDefault();
+      const em = normEmail(document.getElementById('fp-cmd-id').value);
+      await addDoc(colRef('password_requests'), { userId: em, userName: em, userEmail: em, resolved: false, createdAt: Date.now() });
+      document.getElementById('fp-ok').textContent = 'הבקשה נשלחה למפקדים.'; document.getElementById('fp-ok').classList.remove('hidden');
+    };
+    window.resolvePwRequest = async (id, email) => {
+      const temp = String(Math.floor(100000 + Math.random() * 900000));
+      await updateDoc(docRef('app_users', email), { passHash: await hashPassword(temp), updatedAt: Date.now() });
+      await updateDoc(docRef('password_requests', id), { resolved: true, resolvedBy: state.commanderEmail, resolvedAt: Date.now() });
+      showToast(`סיסמה זמנית ל-${email}: ${temp}`, 'success');
+    };
 
-    function computeCustody(mId = state.activeMissionId) {
-      const resetTs = state.poolResetAt[mId] || 0;
-      const latest = missionTransfers(mId).find(t => t.type !== 'correction' && (t.status === 'approved' || t.status === 'discrepancy_reported') && (t.confirmedAt || t.createdAt || 0) > resetTs);
-      const custody = {};
-      if (!latest) return custody;
-      (latest.items || []).forEach(it => { if (it.type === 'item') custody[it.id] = { holderId: latest.toName, holderName: latest.toName, qty: it.qty, updatedAt: latest.confirmedAt || latest.createdAt }; });
-      return custody;
-    }
-
+    // Roster
     async function addRosterName(name) {
-      const clean = (name || '').trim();
-      if (!clean || isOffline()) return;
-      if (state.roster.some(r => r.missionId === state.activeMissionId && r.name.toLowerCase() === clean.toLowerCase())) {
-        return showToast('השם כבר קיים במשימה', 'info');
-      }
+      const clean = (name || '').trim(); if (!clean || isOffline()) return;
+      if (state.roster.some(r => r.missionId === state.activeMissionId && r.name.toLowerCase() === clean.toLowerCase())) return showToast('השם כבר קיים במשימה', 'info');
       await addDoc(colRef('mission_roster'), { missionId: state.activeMissionId, name: clean, createdAt: Date.now() });
       showToast(`נוסף למשימה: ${clean}`, 'success');
     }
@@ -1512,17 +1557,62 @@
     window.handleAddRosterForm = async (e) => { e.preventDefault(); const i = document.getElementById('cmd-roster-input'); await addRosterName(i.value); i.value = ''; };
     window.removeRosterName = async (id) => { if (isEffectiveCommander()) await deleteDoc(docRef('mission_roster', id)); };
 
-    window.selectMission = (id) => { state.activeMissionId = id; state.transferDraft = {}; renderAll(); };
-    window.switchTab = (tab) => {
-      if (tab === 'commander' && !isEffectiveCommander()) return;
-      state.activeTab = tab;
-      ['equipment', 'transfer', 'receive', 'summary', 'history', 'commander'].forEach(t => {
-        document.getElementById(`tab-${t}`).classList.toggle('hidden', t !== tab);
-        document.getElementById(`nav-${t}`).classList.toggle('active', t === tab);
-      });
-      if (tab === 'transfer') setTimeout(() => { if (!sigPads.sender) initSigPad('sender', 'sig-sender'); else sigPads.sender.resize(); }, 50);
+    // Equipment CRUD + Audit
+    const missionEquipment = (mId = state.activeMissionId) => state.equipment.filter(e => e.missionId === mId);
+    const missionTransfers = (mId = state.activeMissionId) => state.transfers.filter(t => t.missionId === mId);
+    const missionSummaries = (mId = state.activeMissionId) => state.summaries.filter(s => s.missionId === mId);
+
+    window.setQuickAddType = (t) => { state.quickAddType = t; document.getElementById('qa-type-item').classList.toggle('active', t === 'item'); document.getElementById('qa-type-check').classList.toggle('active', t === 'check'); document.getElementById('qa-qty').classList.toggle('hidden', t === 'check'); };
+    window.handleQuickAddEquipment = async (e) => {
+      e.preventDefault(); if (!isEffectiveCommander() || isOffline()) return;
+      const name = document.getElementById('qa-name').value.trim(); const reason = document.getElementById('qa-reason').value.trim();
+      const type = state.quickAddType; const qty = type === 'check' ? 1 : Math.max(1, Number(document.getElementById('qa-qty').value || 1));
+      await addDoc(colRef('mission_equipment'), { missionId: state.activeMissionId, name, type, qty, order: missionEquipment().length + 1 });
+      await addDoc(colRef('audit_logs'), { missionId: state.activeMissionId, category: 'equipment', action: `הוספת ${name} (${qty})${reason ? ' — ' + reason : ''}`, byName: state.commanderEmail, createdAt: Date.now() });
+      document.getElementById('qa-name').value = ''; document.getElementById('qa-reason').value = '';
+      showToast('נוסף למשימה', 'success');
+    };
+    window.adjustEquipmentQty = async (eqId, delta) => {
+      if (!isEffectiveCommander() || isOffline()) return;
+      const eq = state.equipment.find(x => x.id === eqId); if (!eq) return;
+      const next = Math.max(0, (eq.qty || 0) + delta);
+      await updateDoc(docRef('mission_equipment', eqId), { qty: next });
+      await addDoc(colRef('audit_logs'), { missionId: eq.missionId, category: 'equipment', action: `עדכון תקן ${eq.name}: ${eq.qty} -> ${next}`, byName: state.commanderEmail, createdAt: Date.now() });
+    };
+    window.openEqEditModal = (id) => { const eq = state.equipment.find(x => x.id === id); if (!eq) return; state.editEqId = id; document.getElementById('edit-eq-name').value = eq.name; document.getElementById('edit-eq-type').value = eq.type || 'item'; document.getElementById('edit-eq-qty').value = eq.qty || 1; document.getElementById('edit-eq-reason').value = ''; document.getElementById('modal-eq-edit').classList.remove('hidden'); };
+    window.closeEqEditModal = () => document.getElementById('modal-eq-edit').classList.add('hidden');
+    window.confirmEditEquipment = async () => {
+      const eq = state.equipment.find(x => x.id === state.editEqId); if (!eq) return;
+      const name = document.getElementById('edit-eq-name').value.trim(); const type = document.getElementById('edit-eq-type').value;
+      const qty = type === 'check' ? 1 : Math.max(0, Number(document.getElementById('edit-eq-qty').value || 0));
+      const reason = document.getElementById('edit-eq-reason').value.trim();
+      await updateDoc(docRef('mission_equipment', eq.id), { name, type, qty });
+      await addDoc(colRef('audit_logs'), { missionId: eq.missionId, category: 'equipment', action: `עריכת ${eq.name} -> ${name} (${qty})${reason ? ' — ' + reason : ''}`, byName: state.commanderEmail, createdAt: Date.now() });
+      closeEqEditModal(); showToast('עודכן', 'success');
+    };
+    window.openEqDeleteModal = (id) => { const eq = state.equipment.find(x => x.id === id); if (!eq) return; state.deleteEqId = id; document.getElementById('del-eq-msg').textContent = `להסיר את "${eq.name}"?`; document.getElementById('modal-eq-delete').classList.remove('hidden'); };
+    window.closeEqDeleteModal = () => document.getElementById('modal-eq-delete').classList.add('hidden');
+    window.confirmDeleteEquipment = async () => {
+      const eq = state.equipment.find(x => x.id === state.deleteEqId); if (!eq) return;
+      const reason = document.getElementById('del-eq-reason').value.trim();
+      await deleteDoc(docRef('mission_equipment', eq.id));
+      await addDoc(colRef('audit_logs'), { missionId: eq.missionId, category: 'equipment', action: `הסרת ${eq.name}${reason ? ' — ' + reason : ''}`, byName: state.commanderEmail, createdAt: Date.now() });
+      closeEqDeleteModal(); showToast('הוסר', 'success');
+    };
+    window.restorePninaBaseline = async () => {
+      const b = writeBatch(db);
+      PNINA_BASELINE_ITEMS.forEach(i => b.set(docRef('mission_equipment', i.id), i, { merge: true }));
+      await b.commit(); showToast('רשימת הבסיס של פנינה שוחזרה', 'success');
     };
 
+    // Custody, Transfer, Review, Correction
+    function computeCustody(mId = state.activeMissionId) {
+      const resetTs = state.poolResetAt[mId] || 0;
+      const latest = missionTransfers(mId).find(t => t.type !== 'correction' && (t.status === 'approved' || t.status === 'discrepancy_reported') && (t.confirmedAt || t.createdAt || 0) > resetTs);
+      const map = {}; if (!latest) return map;
+      (latest.items || []).forEach(it => { if (it.type === 'item') map[it.id] = { holderName: latest.toName, qty: it.qty, updatedAt: latest.confirmedAt || latest.createdAt }; });
+      return map;
+    }
     window.stepDraftItem = (id, d) => { state.transferDraft[id] = Math.max(0, Number(state.transferDraft[id] ?? missionEquipment().find(e=>e.id===id)?.qty ?? 0) + d); renderAll(); };
     window.toggleDraftCheck = (id, c) => { state.transferDraft[id] = c; };
 
@@ -1530,74 +1620,60 @@
       if (isOffline()) return showToast('אין קליטה', 'error');
       const fromName = document.getElementById('transfer-from-select').value;
       const toName = document.getElementById('transfer-to-select').value;
-      if (!fromName || !toName || fromName === toName) return showToast('יש לבחור מוסר ומקבל שונים', 'warning');
-      if (!sigPads.sender || sigPads.sender.isEmpty()) return showToast('יש לחתום לפני השליחה', 'warning');
-
-      const itemsSnapshot = missionEquipment().map(eq => ({
-        id: eq.id, name: eq.name, type: eq.type, standardQty: eq.qty,
-        qty: eq.type === 'item' ? Number(state.transferDraft[eq.id] ?? eq.qty) : 1,
-        checked: eq.type === 'check' ? Boolean(state.transferDraft[eq.id] ?? true) : true
-      }));
+      if (!fromName || !toName || fromName === toName) return showToast('בחר מוסר ומקבל שונים', 'warning');
+      if (!sigPads.sender || sigPads.sender.isEmpty()) return showToast('יש לחתום כמוסר', 'warning');
+      const itemsSnapshot = missionEquipment().map(eq => ({ id: eq.id, name: eq.name, type: eq.type, standardQty: eq.qty, qty: eq.type === 'item' ? Number(state.transferDraft[eq.id] ?? eq.qty) : 1, checked: eq.type === 'check' ? Boolean(state.transferDraft[eq.id] ?? true) : true }));
       const note = document.getElementById('transfer-note').value.trim();
-
-      const ref = await addDoc(colRef('transfers'), {
-        missionId: state.activeMissionId, type: 'transfer', status: 'pending_recipient',
-        fromName, toName, items: itemsSnapshot, discrepancies: [],
-        senderNote: note, senderPhotos: [...state.transferPhotos],
-        senderSignature: sigPads.sender.toDataURL(), createdAt: Date.now()
-      });
-      await addDoc(colRef('commander_alerts'), {
-        missionId: state.activeMissionId, transferId: ref.id, eventType: 'transfer_sent',
-        fromName, toName, note, resolved: false, createdAt: Date.now()
-      });
-      document.getElementById('transfer-note').value = '';
-      state.transferPhotos = [];
-      sigPads.sender.clear();
-      showToast('המסירה נשמרה — העבר את הטלפון למקבל לחתימה', 'success');
+      const ref = await addDoc(colRef('transfers'), { missionId: state.activeMissionId, type: 'transfer', status: 'pending_recipient', fromName, toName, items: itemsSnapshot, discrepancies: [], senderNote: note, senderPhotos: [...state.transferPhotos], senderSignature: sigPads.sender.toDataURL(), createdAt: Date.now() });
+      await addDoc(colRef('commander_alerts'), { missionId: state.activeMissionId, transferId: ref.id, eventType: 'transfer_sent', fromName, toName, note, resolved: false, createdAt: Date.now() });
+      document.getElementById('transfer-note').value = ''; state.transferPhotos = []; renderPhotoPreviews('transfer'); sigPads.sender.clear();
+      showToast('נשמר — העבר את הטלפון למקבל לחתימה', 'success');
       openReviewModal(ref.id);
     };
 
     window.openReviewModal = (id) => {
-      const tr = state.transfers.find(t => t.id === id);
-      if (!tr) return;
+      const tr = state.transfers.find(t => t.id === id); if (!tr) return;
       state.reviewTransferId = id; state.reviewMode = 'confirm'; state.reviewPhotos = []; state.reviewChecks = {};
       (tr.items || []).forEach(it => { state.reviewChecks[it.id] = true; });
-      document.getElementById('review-details').innerHTML = `<div class="card-soft text-xs">מוסר: <strong>${esc(tr.fromName)}</strong> אל <strong>${esc(tr.toName)}</strong>${tr.senderSignature ? `<div class="mt-2"><img src="${esc(tr.senderSignature)}" class="sig-preview-img" /></div>` : ''}</div>`;
+      document.getElementById('review-details').innerHTML = `<div class="card-soft text-xs">מוסר: <strong>${esc(tr.fromName)}</strong> אל <strong>${esc(tr.toName)}</strong>${tr.senderNote ? `<div class="mt-1">הערה: ${esc(tr.senderNote)}</div>` : ''}${tr.senderSignature ? `<div class="mt-2"><img src="${esc(tr.senderSignature)}" class="sig-preview-img" /></div>` : ''}</div>`;
       document.getElementById('review-checklist').innerHTML = (tr.items || []).map(it => `<div class="item-row"><div class="title-sm">${esc(it.name)} (${it.type === 'check' ? (it.checked ? 'בוצע' : 'לא') : it.qty})</div><label class="switch"><input type="checkbox" checked onchange="state.reviewChecks['${esc(it.id)}']=this.checked" /><span class="slider"></span></label></div>`).join('');
-      document.getElementById('modal-review').classList.remove('hidden');
+      setReviewMode('confirm'); document.getElementById('modal-review').classList.remove('hidden');
       setTimeout(() => { if (!sigPads.recipient) initSigPad('recipient', 'sig-recipient'); else { sigPads.recipient.resize(); sigPads.recipient.clear(); } }, 50);
     };
     window.closeReviewModal = () => document.getElementById('modal-review').classList.add('hidden');
-    window.setReviewMode = (m) => { state.reviewMode = m; document.getElementById('rev-shortage-wrap').classList.toggle('hidden', m !== 'shortage'); };
+    window.setReviewMode = (m) => { state.reviewMode = m; document.getElementById('rev-mode-confirm').classList.toggle('active', m === 'confirm'); document.getElementById('rev-mode-shortage').classList.toggle('active', m === 'shortage'); document.getElementById('rev-shortage-wrap').classList.toggle('hidden', m !== 'shortage'); };
     window.submitReview = async () => {
       if (!sigPads.recipient || sigPads.recipient.isEmpty()) return showToast('יש לחתום', 'warning');
       const tr = state.transfers.find(t => t.id === state.reviewTransferId);
       const isShort = state.reviewMode === 'shortage';
-      await updateDoc(docRef('transfers', tr.id), {
-        status: isShort ? 'discrepancy_reported' : 'approved',
-        recipientChecks: { ...state.reviewChecks },
-        recipientSignature: sigPads.recipient.toDataURL(),
-        confirmedAt: Date.now()
-      });
-      closeReviewModal();
-      showToast('הקבלה אושרה באותו טלפון', 'success');
+      const detail = document.getElementById('rev-shortage-detail').value.trim();
+      const note = document.getElementById('rev-note').value.trim();
+      await updateDoc(docRef('transfers', tr.id), { status: isShort ? 'discrepancy_reported' : 'approved', recipientChecks: { ...state.reviewChecks }, recipientNote: note, recipientShortage: detail, recipientPhotos: [...state.reviewPhotos], recipientSignature: sigPads.recipient.toDataURL(), confirmedAt: Date.now() });
+      await addDoc(colRef('commander_alerts'), { missionId: tr.missionId, transferId: tr.id, eventType: isShort ? 'recipient_shortage' : 'transfer_approved', fromName: tr.fromName, toName: tr.toName, note, discrepancies: isShort ? [detail || 'חוסר בקבלה'] : [], resolved: false, createdAt: Date.now() });
+      closeReviewModal(); showToast('הקבלה אושרה באותו טלפון', 'success');
     };
 
+    window.openCorrectionModal = (id) => { state.correctionRefId = id; document.getElementById('corr-text').value = ''; document.getElementById('modal-correction').classList.remove('hidden'); setTimeout(() => { if (!sigPads.correction) initSigPad('correction', 'sig-correction'); else { sigPads.correction.resize(); sigPads.correction.clear(); } }, 50); };
+    window.closeCorrectionModal = () => document.getElementById('modal-correction').classList.add('hidden');
+    window.submitCorrection = async () => {
+      if (!sigPads.correction || sigPads.correction.isEmpty()) return showToast('יש לחתום', 'warning');
+      const orig = state.transfers.find(t => t.id === state.correctionRefId);
+      await addDoc(colRef('transfers'), { missionId: orig.missionId, type: 'correction', status: 'approved', refTransferId: orig.id, fromName: state.commanderEmail || 'מפקד', toName: `${orig.fromName} / ${orig.toName}`, senderNote: document.getElementById('corr-text').value.trim(), senderSignature: sigPads.correction.toDataURL(), createdAt: Date.now() });
+      closeCorrectionModal(); showToast('תיקון נשמר', 'success');
+    };
+
+    // Summary & Reset
     window.handleSubmitSummary = async (e) => {
-      e.preventDefault();
-      const v = (id) => document.getElementById(id).value.trim();
+      e.preventDefault(); const v = (id) => document.getElementById(id).value.trim();
       const payload = { missionId: state.activeMissionId, tzamud: v('sum-tzamud'), senior: v('sum-senior'), driver: v('sum-driver'), night: v('sum-night'), advance1: v('sum-adv1'), advance2: v('sum-adv2'), advance3: v('sum-adv3'), sustain: v('sum-sustain'), improve: v('sum-improve'), createdAt: Date.now() };
-      await addDoc(colRef('mission_summaries'), payload);
-      e.target.reset();
+      await addDoc(colRef('mission_summaries'), payload); e.target.reset();
       const txt = formatSummaryForWhatsApp(payload);
       document.getElementById('btn-post-sum-wa').onclick = () => openWhatsApp('', txt);
       document.getElementById('btn-post-sum-copy').onclick = () => { navigator.clipboard?.writeText(txt); showToast('הועתק', 'success'); };
-      document.getElementById('post-summary-card').classList.remove('hidden');
-      showToast('סיכום המשימה נשמר', 'success');
+      document.getElementById('post-summary-card').classList.remove('hidden'); showToast('סיכום המשימה נשמר', 'success');
     };
     window.openSummaryModal = (id) => {
-      const s = state.summaries.find(x => x.id === id);
-      if (!s) return;
+      const s = state.summaries.find(x => x.id === id); if (!s) return;
       document.getElementById('summary-modal-content').innerHTML = `<div class="text-xs"><strong>צמוד:</strong> ${esc(s.tzamud)} | <strong>מפקד בכיר:</strong> ${esc(s.senior)} | <strong>נוכח לילה:</strong> ${esc(s.night || '—')}<div class="mt-2"><strong>מקדים 1–3:</strong> ${esc([s.advance1,s.advance2,s.advance3].filter(Boolean).join(', ') || '—')}</div><div class="card-success mt-2"><strong>שימור:</strong> ${esc(s.sustain)}</div><div class="card-warning mt-2"><strong>שיפור:</strong> ${esc(s.improve)}</div></div>`;
       const txt = formatSummaryForWhatsApp(s);
       document.getElementById('btn-modal-sum-wa').onclick = () => openWhatsApp('', txt);
@@ -1606,37 +1682,41 @@
     };
     window.closeSummaryModal = () => document.getElementById('modal-summary-view').classList.add('hidden');
 
-    window.openResetMissionModal = () => { document.getElementById('reset-confirm-input').value = ''; document.getElementById('modal-reset-mission').classList.remove('hidden'); };
+    window.openResetMissionModal = () => { document.getElementById('reset-mission-desc').textContent = `מחיקת ${missionTransfers().length} רשומות של ${getMissionObj(state.activeMissionId).fullName} והחזרת הציוד למאגר.`; document.getElementById('reset-confirm-input').value = ''; document.getElementById('modal-reset-mission').classList.remove('hidden'); };
     window.closeResetMissionModal = () => document.getElementById('modal-reset-mission').classList.add('hidden');
     window.confirmResetMission = async () => {
       if (document.getElementById('reset-confirm-input').value.trim() !== 'איפוס') return showToast('הקלד "איפוס"', 'warning');
-      const batch = writeBatch(db);
-      missionTransfers().forEach(t => batch.delete(docRef('transfers', t.id)));
-      const ts = Date.now();
-      batch.set(docRef('missions', state.activeMissionId), { poolResetAt: ts }, { merge: true });
-      await batch.commit();
-      state.transferDraft = {};
-      closeResetMissionModal();
-      showToast('ההיסטוריה נוקתה והציוד הוחזר למאגר', 'success');
+      const batch = writeBatch(db); missionTransfers().forEach(t => batch.delete(docRef('transfers', t.id)));
+      const ts = Date.now(); batch.set(docRef('missions', state.activeMissionId), { poolResetAt: ts }, { merge: true });
+      await batch.commit(); state.transferDraft = {}; closeResetMissionModal(); showToast('ההיסטוריה נוקתה והציוד הוחזר למאגר', 'success');
     };
 
+    // Commander helpers
+    window.resolveAlert = async (id) => { await updateDoc(docRef('commander_alerts', id), { resolved: true, resolvedBy: state.commanderEmail, resolvedAt: Date.now() }); showToast('סומן כטופל', 'success'); };
+    window.contactFromAlert = (id, via) => { const a = state.alerts.find(x => x.id === id); if (!a) return; const txt = `${a.fromName} -> ${a.toName} ${a.note || ''}`; if (via === 'wa') openWhatsApp('', txt); else openSMS('', txt); };
+    window.handleAddCommanderByEmail = async (e) => { e.preventDefault(); const em = normEmail(document.getElementById('cmd-manual-email').value); if (!state.commanders.includes(em)) { await setDoc(docRef('settings', 'commanders'), { emails: [...state.commanders, em], updatedAt: Date.now() }); await addDoc(colRef('audit_logs'), { category: 'commander', action: `הוספת מפקד: ${em}`, byName: state.commanderEmail, createdAt: Date.now() }); } document.getElementById('cmd-manual-email').value = ''; };
+    window.openRemoveCmdModal = (em) => { if (state.commanders.length <= 1) return showToast('לא ניתן להסיר מפקד אחרון', 'error'); state.removeCmdEmail = em; document.getElementById('remove-cmd-msg').textContent = `להסיר את ${em}?`; document.getElementById('modal-remove-cmd').classList.remove('hidden'); };
+    window.closeRemoveCmdModal = () => document.getElementById('modal-remove-cmd').classList.add('hidden');
+    window.confirmRemoveCommander = async () => { await setDoc(docRef('settings', 'commanders'), { emails: state.commanders.filter(e => e !== state.removeCmdEmail), updatedAt: Date.now() }); await addDoc(colRef('audit_logs'), { category: 'commander', action: `הסרת מפקד: ${state.removeCmdEmail}`, byName: state.commanderEmail, createdAt: Date.now() }); closeRemoveCmdModal(); };
+    window.exportHistoryCSV = () => { const rows = missionTransfers().map(t => `"${fmtDate(t.createdAt)}","${t.fromName}","${t.toName}","${t.status}"`).join('\n'); const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\uFEFF' + rows], { type: 'text/csv;charset=utf-8;' })); a.download = `history-${state.activeMissionId}.csv`; a.click(); };
+    window.requestBrowserNotifications = async () => { if ('Notification' in window) showToast((await Notification.requestPermission()) === 'granted' ? 'התראות הופעלו' : 'נדחה', 'info'); };
+    window.setAlertScope = (s) => { state.alertScope = s; document.getElementById('alert-filter-current').classList.toggle('active', s === 'current'); document.getElementById('alert-filter-all').classList.toggle('active', s === 'all'); renderAll(); };
+    window.selectMission = (id) => { state.activeMissionId = id; state.transferDraft = {}; renderAll(); };
+    window.switchTab = (tab) => { if (tab === 'commander' && !isEffectiveCommander()) return; state.activeTab = tab; ['equipment','transfer','receive','summary','history','commander'].forEach(t => { document.getElementById(`tab-${t}`).classList.toggle('hidden', t !== tab); document.getElementById(`nav-${t}`).classList.toggle('active', t === tab); }); if (tab === 'transfer') setTimeout(() => { if (!sigPads.sender) initSigPad('sender', 'sig-sender'); else sigPads.sender.resize(); }, 50); };
     window.setCmdSub = (sub) => { state.cmdSub = sub; ['commanders','alerts','status','audit'].forEach(s => { document.getElementById(`cmd-panel-${s}`).classList.toggle('hidden', s !== sub); document.getElementById(`cmd-sub-${s}`).classList.toggle('active', s === sub); }); };
     window.openSettingsModal = () => { document.getElementById('set-worker-preview-row').classList.toggle('hidden', !isActualCommander()); document.getElementById('modal-settings').classList.remove('hidden'); };
     window.closeSettingsModal = () => document.getElementById('modal-settings').classList.add('hidden');
-    window.toggleWorkerPreview = (v) => { state.workerPreview = v; renderAll(); };
+    window.toggleWorkerPreview = (v) => { state.workerPreview = v; document.getElementById('preview-banner').classList.toggle('hidden', !v); renderAll(); };
     window.toggleSimOffline = (v) => { state.simOffline = v; document.getElementById('offline-banner').classList.toggle('hidden', !v); };
-    window.exportHistoryCSV = () => { const rows = missionTransfers().map(t => `"${fmtDate(t.createdAt)}","${t.fromName}","${t.toName}","${t.status}"`).join('\n'); const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\uFEFF' + rows], { type: 'text/csv;charset=utf-8;' })); a.download = `history-${state.activeMissionId}.csv`; a.click(); };
-    window.handleQuickAddEquipment = async (e) => { e.preventDefault(); const name = document.getElementById('qa-name').value.trim(); const qty = Math.max(1, Number(document.getElementById('qa-qty').value || 1)); await addDoc(colRef('mission_equipment'), { missionId: state.activeMissionId, name, type: state.quickAddType, qty, order: missionEquipment().length + 1 }); document.getElementById('qa-name').value = ''; };
-    window.setQuickAddType = (t) => { state.quickAddType = t; document.getElementById('qa-type-item').classList.toggle('active', t === 'item'); document.getElementById('qa-type-check').classList.toggle('active', t === 'check'); };
 
     function renderAll() {
-      const mObj = getMissionObj(state.activeMissionId);
-      const effCmd = isEffectiveCommander();
+      const mObj = getMissionObj(state.activeMissionId); const effCmd = isEffectiveCommander();
       document.getElementById('header-user-name').textContent = effCmd ? state.commanderEmail : mObj.fullName;
       document.getElementById('header-role-tag').textContent = effCmd ? 'מפקד' : 'טלפון משימה';
       document.getElementById('header-role-tag').className = `role-tag ${effCmd ? 'cmd' : ''}`;
       document.getElementById('nav-commander').classList.toggle('hidden', !effCmd);
       document.getElementById('cmd-quick-add-box').classList.toggle('hidden', !effCmd);
+      document.getElementById('pnina-restore-wrap').classList.toggle('hidden', !(effCmd && mObj.id === 'pnina'));
       document.getElementById('btn-export-csv').classList.toggle('hidden', !effCmd);
 
       document.getElementById('top-mission-bar').innerHTML = MISSIONS.map(m => `<button class="mission-pill ${m.id === state.activeMissionId ? 'active' : ''}" onclick="selectMission('${m.id}')">${esc(m.name)} <span class="mission-pill-count">${missionEquipment(m.id).length}</span></button>`).join('');
@@ -1646,7 +1726,8 @@
       document.getElementById('eq-tab-count').textContent = `${missionEquipment().length} פריטים`;
       document.getElementById('mission-equipment-list').innerHTML = missionEquipment().map(eq => {
         const c = custody[eq.id];
-        return `<div class="item-row"><div><div class="title-sm">${esc(eq.name)}</div><div class="text-2xs text-muted">תקן: ${eq.qty}</div></div><span class="badge ${c ? 'badge-blue' : 'badge-slate'}">${c ? `אצל ${esc(c.holderName)} (${c.qty})` : 'במאגר'}</span></div>`;
+        const holder = eq.type === 'check' ? '<span class="badge badge-slate">בדיקה</span>' : (c ? `<span class="badge badge-blue">אצל ${esc(c.holderName)} (${c.qty})</span>` : '<span class="badge badge-slate">במאגר</span>');
+        return `<div class="item-row"><div><div class="title-sm">${esc(eq.name)}</div><div class="mt-1">${holder}</div></div>${effCmd ? `<div class="flex items-center gap-1">${eq.type === 'item' ? `<div class="stepper"><button class="stepper-btn" onclick="adjustEquipmentQty('${esc(eq.id)}',-1)">-</button><span class="stepper-val">${eq.qty}</span><button class="stepper-btn" onclick="adjustEquipmentQty('${esc(eq.id)}',1)">+</button></div>` : ''}<button class="btn btn-xs btn-outline" onclick="openEqEditModal('${esc(eq.id)}')">${icon('edit',13)}</button><button class="btn btn-xs btn-danger-outline" onclick="openEqDeleteModal('${esc(eq.id)}')">${icon('trash',13)}</button></div>` : ''}</div>`;
       }).join('');
 
       const names = state.roster.filter(r => r.missionId === state.activeMissionId).map(r => r.name);
@@ -1654,33 +1735,34 @@
       document.getElementById('transfer-mission-name').textContent = mObj.fullName;
       document.getElementById('transfer-from-select').innerHTML = opts.map(n => `<option value="${esc(n)}">${esc(n)}</option>`).join('');
       document.getElementById('transfer-to-select').innerHTML = opts.map((n, i) => `<option value="${esc(n)}" ${i === 1 ? 'selected' : ''}>${esc(n)}</option>`).join('');
-      document.getElementById('transfer-items-list').innerHTML = missionEquipment().map(eq => {
-        if (eq.type === 'check') return `<div class="item-row"><div class="title-sm">${esc(eq.name)}</div><label class="switch"><input type="checkbox" ${state.transferDraft[eq.id] ?? true ? 'checked' : ''} onchange="toggleDraftCheck('${esc(eq.id)}',this.checked)" /><span class="slider"></span></label></div>`;
-        const val = Number(state.transferDraft[eq.id] ?? eq.qty);
-        return `<div class="item-row"><div class="title-sm">${esc(eq.name)}</div><div class="stepper"><button class="stepper-btn" onclick="stepDraftItem('${esc(eq.id)}',-1)">-</button><span class="stepper-val">${val}</span><button class="stepper-btn" onclick="stepDraftItem('${esc(eq.id)}',1)">+</button></div></div>`;
-      }).join('');
+      document.getElementById('transfer-items-list').innerHTML = missionEquipment().map(eq => eq.type === 'check' ? `<div class="item-row"><div class="title-sm">${esc(eq.name)}</div><label class="switch"><input type="checkbox" ${state.transferDraft[eq.id] ?? true ? 'checked' : ''} onchange="toggleDraftCheck('${esc(eq.id)}',this.checked)" /><span class="slider"></span></label></div>` : `<div class="item-row"><div class="title-sm">${esc(eq.name)}</div><div class="stepper"><button class="stepper-btn" onclick="stepDraftItem('${esc(eq.id)}',-1)">-</button><span class="stepper-val">${Number(state.transferDraft[eq.id] ?? eq.qty)}</span><button class="stepper-btn" onclick="stepDraftItem('${esc(eq.id)}',1)">+</button></div></div>`).join('');
 
       const pending = missionTransfers().filter(t => t.status === 'pending_recipient');
-      document.getElementById('nav-receive-badge').textContent = pending.length;
-      document.getElementById('nav-receive-badge').classList.toggle('hidden', pending.length === 0);
-      document.getElementById('incoming-list').innerHTML = pending.length ? pending.map(t => `<div class="card"><div class="flex justify-between"><strong>${esc(t.fromName)} → ${esc(t.toName)}</strong><span class="badge badge-amber">ממתין</span></div><button class="btn btn-primary w-full mt-2" onclick="openReceiveModal('${esc(t.id)}')">חתום קבלה באותו טלפון</button></div>`).join('') : '<div class="card text-xs text-muted text-center">אין מסירות הממתינות לחתימה.</div>';
+      document.getElementById('nav-receive-badge').textContent = pending.length; document.getElementById('nav-receive-badge').classList.toggle('hidden', pending.length === 0);
+      document.getElementById('incoming-list').innerHTML = pending.length ? pending.map(t => `<div class="card"><div class="flex justify-between"><strong>${esc(t.fromName)} → ${esc(t.toName)}</strong><span class="badge badge-amber">ממתין</span></div><button class="btn btn-primary w-full mt-2" onclick="openReviewModal('${esc(t.id)}')">חתום קבלה באותו טלפון</button></div>`).join('') : '<div class="card text-xs text-muted text-center">אין מסירות הממתינות לחתימה.</div>';
 
-      document.getElementById('summary-mission-name').textContent = mObj.fullName;
-      document.getElementById('summary-table-mission').textContent = mObj.fullName;
-      const sums = missionSummaries();
-      document.getElementById('summary-count-badge').textContent = `${sums.length} סיכומים`;
+      document.getElementById('summary-mission-name').textContent = mObj.fullName; document.getElementById('summary-table-mission').textContent = mObj.fullName;
+      const sums = missionSummaries(); document.getElementById('summary-count-badge').textContent = `${sums.length} סיכומים`;
       document.getElementById('summary-table-body').innerHTML = sums.map(s => `<tr class="summary-row" onclick="openSummaryModal('${esc(s.id)}')"><td>${fmtDate(s.createdAt)}</td><td><strong>${esc(s.tzamud)}</strong></td><td>${esc(s.night || '—')}</td><td>${esc([s.advance1,s.advance2,s.advance3].filter(Boolean).join(', ') || '—')}</td></tr>`).join('');
 
       document.getElementById('history-mission-name').textContent = mObj.fullName;
-      document.getElementById('history-list').innerHTML = missionTransfers().map(t => `<div class="card"><div class="flex justify-between"><strong>${esc(t.fromName)} → ${esc(t.toName)}</strong><span class="badge ${t.status === 'approved' ? 'badge-green' : 'badge-amber'}">${t.status === 'approved' ? 'אושר' : 'ממתין'}</span></div><div class="text-2xs text-muted mt-1">${fmtDate(t.createdAt)}</div><div class="flex gap-2 mt-2">${t.senderSignature ? `<img src="${esc(t.senderSignature)}" class="sig-preview-img" />` : ''}${t.recipientSignature ? `<img src="${esc(t.recipientSignature)}" class="sig-preview-img" />` : ''}</div></div>`).join('');
+      const q = (document.getElementById('history-search')?.value || '').trim().toLowerCase();
+      document.getElementById('history-list').innerHTML = missionTransfers().filter(t => !q || (t.fromName||'').toLowerCase().includes(q) || (t.toName||'').toLowerCase().includes(q)).map(t => `<div class="card"><div class="flex justify-between"><strong>${esc(t.fromName)} → ${esc(t.toName)}</strong><span class="badge ${t.status === 'approved' ? 'badge-green' : 'badge-amber'}">${t.status === 'approved' ? 'אושר' : 'ממתין'}</span></div><div class="text-2xs text-muted mt-1">${fmtDate(t.createdAt)}</div><div class="flex gap-2 mt-2">${t.senderSignature ? `<img src="${esc(t.senderSignature)}" class="sig-preview-img" />` : ''}${t.recipientSignature ? `<img src="${esc(t.recipientSignature)}" class="sig-preview-img" />` : ''}</div>${t.type !== 'correction' ? `<button class="btn btn-xs btn-outline w-full mt-2" onclick="openCorrectionModal('${esc(t.id)}')">צור רשומת תיקון</button>` : ''}</div>`).join('');
 
       document.getElementById('roster-cmd-mission').textContent = mObj.fullName;
       document.getElementById('cmd-roster-list').innerHTML = state.roster.filter(r => r.missionId === state.activeMissionId).map(r => `<div class="item-row"><span>${esc(r.name)}</span><button class="btn btn-xs btn-danger-outline" onclick="removeRosterName('${esc(r.id)}')">הסר</button></div>`).join('');
       document.getElementById('cmd-count-badge').textContent = state.commanders.length;
-      document.getElementById('cmd-active-list').innerHTML = state.commanders.map(em => `<div class="item-row"><span class="font-mono text-xs">${esc(em)}</span></div>`).join('');
+      document.getElementById('cmd-active-list').innerHTML = state.commanders.map(em => `<div class="item-row"><span class="font-mono text-xs">${esc(em)}</span><button class="btn btn-xs btn-danger-outline" onclick="openRemoveCmdModal('${esc(em)}')">הסר</button></div>`).join('');
+      document.getElementById('cmd-role-logs-list').innerHTML = state.auditLogs.filter(l => l.category === 'commander').slice(0, 20).map(l => `<div class="item-row"><div class="text-xs">${esc(l.action)}</div><span class="text-2xs text-muted">${fmtDate(l.createdAt)}</span></div>`).join('');
+      const openPw = state.passwordRequests.filter(r => !r.resolved);
+      document.getElementById('cmd-pw-requests-wrap').classList.toggle('hidden', openPw.length === 0);
+      document.getElementById('cmd-pw-count').textContent = openPw.length;
+      document.getElementById('cmd-pw-requests-list').innerHTML = openPw.map(r => `<div class="item-row"><span class="text-xs">${esc(r.userEmail)}</span><button class="btn btn-xs btn-primary" onclick="resolvePwRequest('${esc(r.id)}','${esc(r.userEmail)}')">אפס סיסמה</button></div>`).join('');
+      document.getElementById('cmd-alerts-list').innerHTML = state.alerts.filter(a => state.alertScope === 'all' || a.missionId === state.activeMissionId).slice(0, 25).map(a => `<div class="card"><div class="flex justify-between"><strong>${esc(a.fromName)} → ${esc(a.toName)}</strong><span class="badge ${a.resolved ? 'badge-green' : 'badge-red'}">${a.resolved ? 'טופל' : 'חדש'}</span></div>${a.note ? `<div class="text-xs mt-1">${esc(a.note)}</div>` : ''}${!a.resolved ? `<div class="flex gap-2 mt-2"><button class="btn btn-xs btn-success flex-1" onclick="resolveAlert('${esc(a.id)}')">סמן כטופל</button><button class="btn btn-xs btn-whatsapp" onclick="contactFromAlert('${esc(a.id)}','wa')">WhatsApp</button><button class="btn btn-xs btn-sms" onclick="contactFromAlert('${esc(a.id)}','sms')">SMS</button></div>` : ''}</div>`).join('');
       document.getElementById('status-mission-name').textContent = mObj.fullName;
       document.getElementById('cmd-custody-list').innerHTML = missionEquipment().filter(e => e.type === 'item').map(eq => { const c = custody[eq.id]; return `<div class="item-row"><span>${esc(eq.name)}</span><span class="badge ${c ? 'badge-blue' : 'badge-slate'}">${c ? `${esc(c.holderName)} (${c.qty})` : 'במאגר'}</span></div>`; }).join('');
-      document.getElementById('cmd-alerts-list').innerHTML = state.alerts.filter(a => state.alertScope === 'all' || a.missionId === state.activeMissionId).slice(0, 20).map(a => `<div class="card text-xs"><strong>${esc(getMissionObj(a.missionId).name)}:</strong> ${esc(a.fromName)} → ${esc(a.toName)}</div>`).join('');
+      document.getElementById('audit-mission-name').textContent = mObj.fullName;
+      document.getElementById('cmd-eq-logs-list').innerHTML = state.auditLogs.filter(l => l.category === 'equipment' && (!l.missionId || l.missionId === state.activeMissionId)).slice(0, 30).map(l => `<div class="item-row"><div class="text-xs">${esc(l.action)}</div><span class="text-2xs text-muted">${fmtDate(l.createdAt)}</span></div>`).join('');
     }
 
     (async () => {
@@ -1695,18 +1777,10 @@
       document.getElementById('btn-r-gal').innerHTML = `${icon('image', 15)} בחר מגלריה`;
       document.querySelectorAll('.nav-svg').forEach(el => { el.innerHTML = icon(el.dataset.icon, 18); });
 
-      app = initializeApp(firebaseConfig);
-      auth = getAuth(app);
-      db = getFirestore(app);
+      app = initializeApp(firebaseConfig); auth = getAuth(app); db = getFirestore(app);
       await signInAnonymously(auth);
-
       const pninaSnap = await getDoc(docRef('missions', 'pnina'));
-      if (!pninaSnap.exists() || !pninaSnap.data().seeded) {
-        const b = writeBatch(db);
-        PNINA_BASELINE_ITEMS.forEach(i => b.set(docRef('mission_equipment', i.id), i, { merge: true }));
-        b.set(docRef('missions', 'pnina'), { seeded: true }, { merge: true });
-        await b.commit();
-      }
+      if (!pninaSnap.exists() || !pninaSnap.data().seeded) { const b = writeBatch(db); PNINA_BASELINE_ITEMS.forEach(i => b.set(docRef('mission_equipment', i.id), i, { merge: true })); b.set(docRef('missions', 'pnina'), { seeded: true }, { merge: true }); await b.commit(); }
 
       onSnapshot(docRef('settings', 'commanders'), s => { state.commanders = (s.data()?.emails || []).map(normEmail); renderAll(); });
       onSnapshot(colRef('missions'), s => { s.docs.forEach(d => { if (d.data().poolResetAt) state.poolResetAt[d.id] = d.data().poolResetAt; }); renderAll(); });
@@ -1715,17 +1789,14 @@
       onSnapshot(colRef('transfers'), s => { state.transfers = s.docs.map(d => ({ id: d.id, ...d.data(), missionId: d.data().missionId || 'pnina' })).sort((a,b) => (b.createdAt||0)-(a.createdAt||0)); renderAll(); });
       onSnapshot(colRef('mission_summaries'), s => { state.summaries = s.docs.map(d => ({ id: d.id, ...d.data(), missionId: d.data().missionId || 'pnina' })).sort((a,b) => (b.createdAt||0)-(a.createdAt||0)); renderAll(); });
       onSnapshot(colRef('commander_alerts'), s => { state.alerts = s.docs.map(d => ({ id: d.id, ...d.data(), missionId: d.data().missionId || 'pnina' })).sort((a,b) => (b.createdAt||0)-(a.createdAt||0)); renderAll(); });
+      onSnapshot(colRef('password_requests'), s => { state.passwordRequests = s.docs.map(d => ({ id: d.id, ...d.data() })).sort((a,b) => (b.createdAt||0)-(a.createdAt||0)); renderAll(); });
+      onSnapshot(colRef('audit_logs'), s => { state.auditLogs = s.docs.map(d => ({ id: d.id, ...d.data() })).sort((a,b) => (b.createdAt||0)-(a.createdAt||0)); renderAll(); });
 
       document.getElementById('screen-loading').classList.add('hidden');
       const saved = JSON.parse(localStorage.getItem(SESSION_KEY) || 'null');
-      if (saved?.mode === 'commander' && saved.email) {
-        state.mode = 'commander'; state.commanderEmail = saved.email; state.activeMissionId = saved.missionId || 'pnina';
-        document.getElementById('screen-app').classList.remove('hidden'); switchTab('commander'); renderAll();
-      } else if (saved?.mode === 'device') {
-        enterDeviceMode(saved.missionId || 'pnina');
-      } else {
-        document.getElementById('screen-auth').classList.remove('hidden');
-      }
+      if (saved?.mode === 'commander' && saved.email) { state.mode = 'commander'; state.commanderEmail = saved.email; state.activeMissionId = saved.missionId || 'pnina'; document.getElementById('screen-app').classList.remove('hidden'); switchTab('commander'); renderAll(); }
+      else if (saved?.mode === 'device') { enterDeviceMode(saved.missionId || 'pnina'); }
+      else { document.getElementById('screen-auth').classList.remove('hidden'); }
     })();
   </script>
 </body>
