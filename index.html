@@ -126,9 +126,13 @@
     .mission-pill.active .mission-alert-dot { border-color: var(--white); }
 
     .cmd-quick-strip {
-      background: var(--navy-950); color: var(--white); padding: 6px 12px;
-      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      background: var(--navy-950); color: var(--white); padding: 7px 12px;
+      display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
       border-bottom: 1px solid var(--navy-800); font-size: 11.5px; flex-shrink: 0;
+    }
+    .cmd-live-ticker {
+      background: var(--blue-50); color: var(--navy-900); border-bottom: 1px solid var(--blue-200);
+      padding: 6px 12px; font-size: 11.5px; display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-shrink: 0;
     }
 
     .status-banner { padding: 8px 14px; font-size: 12px; font-weight: 700; display: flex; align-items: center; justify-content: center; gap: 8px; flex-shrink: 0; }
@@ -204,10 +208,12 @@
 
     .summary-table { width: 100%; border-collapse: collapse; font-size: 12px; }
     .summary-table th, .summary-table td { padding: 8px 6px; border-bottom: 1px solid var(--slate-200); text-align: right; }
+    .summary-table th { background: var(--slate-50); color: var(--slate-700); font-weight: 700; }
     .summary-row { cursor: pointer; }
     .summary-row:hover { background: var(--blue-50); }
     .summary-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
     .summary-grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .summary-grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
 
     .bottom-nav { position: fixed; bottom: 0; left: 0; right: 0; background: var(--white); border-top: 1px solid var(--slate-300); display: flex; padding: 5px 2px calc(5px + var(--safe-bottom)); z-index: 30; }
     @media (min-width: 540px) { .bottom-nav { position: absolute; } }
@@ -293,11 +299,18 @@
       <div class="mission-bar" id="top-mission-bar" role="tablist"></div>
 
       <div id="cmd-quick-strip" class="cmd-quick-strip hidden">
-        <span>הרשאות מפקד: <strong>כל 4 המשימות</strong></span>
-        <div class="flex items-center gap-1">
+        <span>בקרת מפקד: <strong>כל 4 המשימות</strong></span>
+        <div class="flex items-center gap-1 flex-wrap">
+          <span id="cmd-notif-status" class="badge badge-slate">התראות: ?</span>
+          <button type="button" class="btn btn-xs btn-outline" onclick="testCommanderAlert()">בדוק התראה</button>
           <button type="button" class="btn btn-xs btn-outline" onclick="switchTab('commander'); setCmdSub('alerts');">התראות <span id="strip-alerts-count" class="badge badge-red">0</span></button>
           <button type="button" class="btn btn-xs btn-secondary" onclick="switchTab('commander'); setCmdSub('commanders');">הרשאות</button>
         </div>
+      </div>
+
+      <div id="cmd-live-ticker" class="cmd-live-ticker hidden">
+        <span id="cmd-ticker-text" class="font-bold">אין תנועות חדשות</span>
+        <button type="button" class="btn-link" onclick="switchTab('commander'); setCmdSub('alerts');">פתח לוח בקרה</button>
       </div>
 
       <div id="offline-banner" class="status-banner banner-offline hidden"><span id="offline-icon-slot"></span><span>אין קליטה — מציג גיבוי מקומי</span></div>
@@ -404,10 +417,11 @@
 
         <section id="tab-commander" class="tab-section hidden">
           <div class="card" style="background:var(--navy-900); color:var(--white); border-color:var(--navy-800);">
-            <div class="flex items-center justify-between gap-2">
-              <div><div class="title-md">מסך מפקד יחידתי</div><div class="text-2xs" style="color:var(--slate-300); margin-top:2px;">הרשאת מפקד גלובלית — גישה מלאה לכל 4 המשימות</div></div>
+            <div class="flex items-center justify-between gap-2 mb-2">
+              <div><div class="title-md">מסך מפקד יחידתי — בקרה מלאה</div><div class="text-2xs" style="color:var(--slate-300); margin-top:2px;">הרשאת מפקד גלובלית — גישה מלאה לכל 4 המשימות</div></div>
               <button type="button" class="btn btn-xs btn-outline" onclick="requestBrowserNotifications()">הפעל התראות</button>
             </div>
+            <div class="summary-grid-4" id="cmd-overview-grid"></div>
           </div>
 
           <div class="cmd-subnav">
@@ -425,7 +439,7 @@
               <div id="cmd-roster-list" style="max-height:240px; overflow-y:auto;"></div>
             </div>
             <div class="card">
-              <div class="flex items-center justify-between mb-2"><h3 class="title-md">מפקדים פעילים והרשאות</h3><span id="cmd-count-badge" class="badge badge-dark">0</span></div>
+              <div class="flex items-center justify-between mb-2"><h3 class="title-md">מפקדים פעילים, הרשאות וסטטוס התראות</h3><span id="cmd-count-badge" class="badge badge-dark">0</span></div>
               <div id="cmd-active-list"></div>
               <form onsubmit="handleAddCommanderByEmail(event)" class="flex gap-2 mt-3"><input type="email" id="cmd-manual-email" class="input ltr flex-1" required placeholder="commander@example.com" /><button type="submit" class="btn btn-primary btn-sm shrink-0">הוסף מפקד</button></form>
             </div>
@@ -605,7 +619,7 @@
     const docRef = (n, id) => doc(db, 'artifacts', appId, 'public', 'data', n, id);
 
     const state = {
-      mode: 'device', commanderEmail: '', commanderProfile: null, commanders: [], roster: [],
+      mode: 'device', commanderEmail: '', commanderProfile: null, commanders: [], usersMap: {}, roster: [],
       equipment: [...PNINA_BASELINE_ITEMS], transfers: [], summaries: [], alerts: [],
       passwordRequests: [], auditLogs: [], poolResetAt: {},
       activeMissionId: 'pnina', activeTab: 'equipment', cmdSub: 'commanders',
@@ -668,6 +682,10 @@
         } catch (_) {}
       }
     }
+    window.testCommanderAlert = async () => {
+      if (!isActualCommander()) return;
+      await notifyCommander('בדיקת התראת מפקד', `${state.commanderEmail} — ערוץ ההתראות פעיל`, false);
+    };
 
     async function hashPassword(str) { const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('eq_unit_v3_' + str)); return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join(''); }
     function openWhatsApp(text) { window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank'); }
@@ -723,6 +741,7 @@
       const snap = await getDoc(docRef('app_users', email));
       if (!snap.exists() || !state.commanders.includes(email)) { errEl.textContent = 'אין הרשאת מפקד לאימייל זה.'; errEl.classList.remove('hidden'); return; }
       if (snap.data().passHash !== await hashPassword(pass)) { errEl.textContent = 'סיסמה שגויה.'; errEl.classList.remove('hidden'); return; }
+      await setDoc(docRef('app_users', email), { lastSeenAt: Date.now(), notifPermission: ('Notification' in window ? Notification.permission : 'unsupported') }, { merge: true });
       state.mode = 'commander'; state.commanderEmail = email; state.commanderProfile = snap.data();
       localStorage.setItem(SESSION_KEY, JSON.stringify({ mode: 'commander', email, missionId: state.activeMissionId }));
       document.getElementById('screen-auth').classList.add('hidden'); document.getElementById('screen-app').classList.remove('hidden'); switchTab('commander'); renderAll();
@@ -820,7 +839,13 @@
     window.closeRemoveCmdModal = () => document.getElementById('modal-remove-cmd').classList.add('hidden');
     window.confirmRemoveCommander = async () => { await setDoc(docRef('settings', 'commanders'), { emails: state.commanders.filter(e => e !== state.removeCmdEmail), updatedAt: Date.now() }); await setDoc(docRef('app_users', state.removeCmdEmail), { isCommander: false, updatedAt: Date.now() }, { merge: true }); await addDoc(colRef('audit_logs'), { category: 'commander', action: `הסרת מפקד: ${state.removeCmdEmail}`, byName: state.commanderEmail, createdAt: Date.now() }); closeRemoveCmdModal(); showToast('הרשאת המפקד הוסרה', 'info'); };
     window.exportHistoryCSV = () => { const rows = missionTransfers().map(t => `"${fmtDate(t.createdAt)}","${t.fromName}","${t.toName}","${t.status}"`).join('\n'); const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\uFEFF' + rows], { type: 'text/csv;charset=utf-8;' })); a.download = `history-${state.activeMissionId}.csv`; a.click(); };
-    window.requestBrowserNotifications = async () => { if ('Notification' in window) showToast((await Notification.requestPermission()) === 'granted' ? 'התראות הופעלו' : 'נדחה', 'info'); };
+    window.requestBrowserNotifications = async () => {
+      if (!('Notification' in window)) return;
+      const perm = await Notification.requestPermission();
+      if (isActualCommander()) await setDoc(docRef('app_users', state.commanderEmail), { notifPermission: perm, lastSeenAt: Date.now() }, { merge: true });
+      showToast(perm === 'granted' ? 'התראות הופעלו' : 'נדחה', 'info');
+      renderAll();
+    };
     window.setAlertScope = (s) => { state.alertScope = s; document.getElementById('alert-filter-current').classList.toggle('active', s === 'current'); document.getElementById('alert-filter-all').classList.toggle('active', s === 'all'); renderAll(); };
     window.selectMission = (id) => { state.activeMissionId = id; state.transferDraft = {}; renderAll(); };
     window.switchTab = (tab) => { if (tab === 'commander' && !isEffectiveCommander()) return; state.activeTab = tab; ['equipment','transfer','receive','summary','history','commander'].forEach(t => { document.getElementById(`tab-${t}`).classList.toggle('hidden', t !== tab); document.getElementById(`nav-${t}`).classList.toggle('active', t === tab); }); if (tab === 'transfer') setTimeout(() => { if (!sigPads.sender) initSigPad('sender', 'sig-sender'); else sigPads.sender.resize(); }, 50); };
@@ -839,13 +864,10 @@
     window.closeSettingsModal = () => document.getElementById('modal-settings').classList.add('hidden');
     window.handleUpdateProfile = async (e) => {
       e.preventDefault(); if (!isActualCommander()) return;
-      const phone = document.getElementById('set-phone').value.trim();
-      const np = document.getElementById('set-new-pass').value;
-      const patch = { phone, updatedAt: Date.now() };
-      if (np) patch.passHash = await hashPassword(np);
+      const phone = document.getElementById('set-phone').value.trim(); const np = document.getElementById('set-new-pass').value;
+      const patch = { phone, updatedAt: Date.now() }; if (np) patch.passHash = await hashPassword(np);
       await setDoc(docRef('app_users', state.commanderEmail), patch, { merge: true });
-      state.commanderProfile = { ...(state.commanderProfile || {}), ...patch };
-      showToast('הפרופיל עודכן', 'success');
+      state.commanderProfile = { ...(state.commanderProfile || {}), ...patch }; showToast('הפרופיל עודכן', 'success');
     };
     window.toggleWorkerPreview = (v) => { state.workerPreview = v; document.getElementById('preview-banner').classList.toggle('hidden', !v); renderAll(); };
     window.toggleSimOffline = (v) => { state.simOffline = v; document.getElementById('offline-banner').classList.toggle('hidden', !v); renderAll(); };
@@ -857,10 +879,27 @@
       document.getElementById('header-role-tag').className = `role-tag ${effCmd ? 'cmd' : ''}`;
       document.getElementById('btn-header-cmd').classList.toggle('hidden', !actualCmd);
       document.getElementById('cmd-quick-strip').classList.toggle('hidden', !actualCmd);
+      document.getElementById('cmd-live-ticker').classList.toggle('hidden', !actualCmd);
       document.getElementById('nav-commander').classList.toggle('hidden', !effCmd);
       document.getElementById('cmd-quick-add-box').classList.toggle('hidden', !effCmd);
       document.getElementById('pnina-restore-wrap').classList.toggle('hidden', !(effCmd && mObj.id === 'pnina'));
       document.getElementById('btn-export-csv').classList.toggle('hidden', !effCmd);
+
+      const perm = ('Notification' in window) ? Notification.permission : 'unsupported';
+      document.getElementById('cmd-notif-status').textContent = `התראות: ${perm === 'granted' ? 'פעיל' : perm === 'denied' ? 'חסום' : 'ממתין'}`;
+      document.getElementById('cmd-notif-status').className = `badge ${perm === 'granted' ? 'badge-green' : perm === 'denied' ? 'badge-red' : 'badge-amber'}`;
+
+      const latestAlert = state.alerts[0];
+      document.getElementById('cmd-ticker-text').textContent = latestAlert
+        ? `עדכון אחרון (${getMissionObj(latestAlert.missionId).name}): ${latestAlert.fromName} → ${latestAlert.toName} • ${fmtDate(latestAlert.createdAt)}`
+        : 'אין תנועות חדשות';
+
+      document.getElementById('cmd-overview-grid').innerHTML = MISSIONS.map(m => {
+        const openM = state.alerts.filter(a => a.missionId === m.id && !a.resolved).length;
+        const pendM = state.transfers.filter(t => t.missionId === m.id && t.status === 'pending_recipient').length;
+        return `<button type="button" class="btn btn-xs ${m.id === state.activeMissionId ? 'btn-primary' : 'btn-dark'}" style="flex-direction:column; gap:2px; min-height:46px;" onclick="selectMission('${m.id}')"><span>${esc(m.name)}</span><span class="text-2xs">התראות:${openM} | ממתין:${pendM}</span></button>`;
+      }).join('');
+
       document.getElementById('top-mission-bar').innerHTML = MISSIONS.map(m => {
         const hasAlert = state.alerts.some(a => a.missionId === m.id && !a.resolved);
         return `<button class="mission-pill ${m.id === state.activeMissionId ? 'active' : ''}" onclick="selectMission('${m.id}')">${hasAlert ? '<span class="mission-alert-dot"></span>' : ''}${esc(m.name)} <span class="mission-pill-count">${missionEquipment(m.id).length}</span></button>`;
@@ -900,7 +939,12 @@
       document.getElementById('roster-count-badge').textContent = opts.length;
       document.getElementById('cmd-roster-list').innerHTML = filteredRoster.map(n => { const rid = customRosterMap.get(n.toLowerCase()); return `<div class="item-row"><span>${esc(n)}</span>${rid ? `<button class="btn btn-xs btn-danger-outline" onclick="removeRosterName('${esc(rid)}')">הסר</button>` : '<span class="badge badge-slate">בסיס</span>'}</div>`; }).join('');
       document.getElementById('cmd-count-badge').textContent = state.commanders.length;
-      document.getElementById('cmd-active-list').innerHTML = state.commanders.map(em => `<div class="item-row"><div><span class="font-mono text-xs">${esc(em)}</span> <span class="badge badge-blue">כל 4 המשימות</span></div><button class="btn btn-xs btn-danger-outline" onclick="openRemoveCmdModal('${esc(em)}')">הסר</button></div>`).join('');
+      document.getElementById('cmd-active-list').innerHTML = state.commanders.map(em => {
+        const u = state.usersMap[em] || {};
+        const seen = u.lastSeenAt ? `נצפה: ${fmtDate(u.lastSeenAt)}` : 'טרם התחבר';
+        const nPerm = u.notifPermission === 'granted' ? 'התראות: פעיל' : (u.notifPermission ? `התראות: ${u.notifPermission}` : 'התראות: לא ידוע');
+        return `<div class="item-row"><div><div class="font-mono text-xs">${esc(em)}</div><div class="flex gap-1 mt-1 flex-wrap"><span class="badge badge-blue">כל 4 המשימות</span><span class="badge ${u.notifPermission === 'granted' ? 'badge-green' : 'badge-slate'}">${esc(nPerm)}</span><span class="text-2xs text-muted">${esc(seen)}</span></div></div><button class="btn btn-xs btn-danger-outline" onclick="openRemoveCmdModal('${esc(em)}')">הסר</button></div>`;
+      }).join('');
       document.getElementById('cmd-role-logs-list').innerHTML = state.auditLogs.filter(l => l.category === 'commander').slice(0, 20).map(l => `<div class="item-row"><div class="text-xs">${esc(l.action)}</div><span class="text-2xs text-muted">${fmtDate(l.createdAt)}</span></div>`).join('');
       const openPw = state.passwordRequests.filter(r => !r.resolved);
       document.getElementById('cmd-pw-requests-wrap').classList.toggle('hidden', openPw.length === 0); document.getElementById('cmd-pw-count').textContent = openPw.length;
@@ -930,6 +974,7 @@
         if (!pninaSnap.exists() || !pninaSnap.data().seeded) { const b = writeBatch(db); PNINA_BASELINE_ITEMS.forEach(i => b.set(docRef('mission_equipment', i.id), i, { merge: true })); b.set(docRef('missions', 'pnina'), { seeded: true }, { merge: true }); await b.commit(); }
 
         onSnapshot(docRef('settings', 'commanders'), s => { state.commanders = (s.data()?.emails || []).map(normEmail).filter(Boolean); if (state.activeTab === 'commander' && !isEffectiveCommander()) switchTab('equipment'); renderAll(); });
+        onSnapshot(colRef('app_users'), s => { const m = {}; s.docs.forEach(d => { m[normEmail(d.id)] = d.data(); }); state.usersMap = m; renderAll(); });
         onSnapshot(colRef('missions'), s => { s.docs.forEach(d => { if (d.data().poolResetAt) state.poolResetAt[d.id] = d.data().poolResetAt; }); renderAll(); });
         onSnapshot(colRef('mission_roster'), s => { state.roster = s.docs.map(d => ({ id: d.id, ...d.data() })); renderAll(); });
         onSnapshot(colRef('mission_equipment'), s => { state.equipment = s.docs.map(d => ({ id: d.id, ...d.data(), missionId: d.data().missionId || 'pnina' })); renderAll(); });
@@ -960,6 +1005,7 @@
           state.mode = 'commander'; state.commanderEmail = saved.email; state.activeMissionId = saved.missionId || 'pnina';
           const uSnap = await getDoc(docRef('app_users', normEmail(saved.email)));
           if (uSnap.exists()) state.commanderProfile = uSnap.data();
+          await setDoc(docRef('app_users', normEmail(saved.email)), { lastSeenAt: Date.now(), notifPermission: ('Notification' in window ? Notification.permission : 'unsupported') }, { merge: true });
           document.getElementById('screen-app').classList.remove('hidden'); switchTab('commander'); renderAll();
         } else if (saved?.mode === 'device') {
           enterDeviceMode(saved.missionId || 'pnina');
