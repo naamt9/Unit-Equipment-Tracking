@@ -106,6 +106,7 @@
     .items-center { align-items: center; }
     .justify-between { justify-content: space-between; }
     .justify-center { justify-content: center; }
+    .justify-end { justify-content: flex-end; }
     .flex-wrap { flex-wrap: wrap; }
     .gap-1 { gap: 4px; }
     .gap-2 { gap: 8px; }
@@ -241,17 +242,6 @@
       background: var(--navy-900);
       color: var(--white);
     }
-    .mission-alert-dot {
-      position: absolute;
-      top: 4px;
-      left: 4px;
-      width: 8px;
-      height: 8px;
-      border-radius: 50%;
-      background: #EF4444;
-      border: 1.5px solid var(--navy-800);
-    }
-    .mission-pill.active .mission-alert-dot { border-color: var(--white); }
 
     .status-banner {
       padding: 8px 14px;
@@ -501,7 +491,6 @@
       align-items: center;
       justify-content: center;
     }
-    .stepper-btn:active { background: var(--slate-200); }
     .stepper-val { min-width: 24px; text-align: center; font-size: 14px; font-weight: 700; font-variant-numeric: tabular-nums; }
 
     .switch { position: relative; display: inline-block; width: 44px; height: 25px; flex-shrink: 0; }
@@ -743,7 +732,6 @@
       <button type="button" id="btn-retry-init" class="btn btn-outline btn-sm hidden mt-2" onclick="retryInit()">נסה להתחבר שוב</button>
     </div>
 
-    <!-- ENTRY: MISSION DEVICE + COMMANDER LOGIN -->
     <div id="screen-auth" class="auth-screen hidden">
       <div class="auth-hero">
         <div class="auth-hero-mark" id="hero-shield-slot"></div>
@@ -809,7 +797,6 @@
       </div>
 
       <main class="app-main" id="main-scroll">
-        <!-- TAB 1: EQUIPMENT -->
         <section id="tab-equipment" class="tab-section">
           <div class="card">
             <div class="flex items-center justify-between gap-2 mb-1">
@@ -826,8 +813,8 @@
             <div class="title-sm mb-2">הוספה מהירה בזמן אמת — <span id="quick-add-mission-name"></span></div>
             <form onsubmit="handleQuickAddEquipment(event)">
               <div class="flex gap-2 mb-2">
-                <input type="text" id="qa-name" class="input flex-1" required placeholder="שם פריט או בדיקה (לדוגמה: מפתח לדירה)" />
-                <input type="number" id="qa-qty" class="input text-center tabular" style="width:68px;" min="1" value="1" title="כמות" />
+                <input type="text" id="qa-name" class="input flex-1" required placeholder="שם פריט או בדיקה" />
+                <input type="number" id="qa-qty" class="input text-center tabular" style="width:68px;" min="1" value="1" />
               </div>
               <input type="text" id="qa-reason" class="input mb-2" placeholder="סיבה להוספה (אופציונלי)" />
               <div class="flex items-center justify-between gap-2">
@@ -845,7 +832,6 @@
           </div>
         </section>
 
-        <!-- TAB 2: TRANSFER -->
         <section id="tab-transfer" class="tab-section hidden">
           <div class="card">
             <div class="flex items-center justify-between gap-2 mb-2">
@@ -879,19 +865,11 @@
               <span class="badge badge-slate">לפי תקן משימה</span>
             </div>
             <div id="transfer-items-list"></div>
-
-            <div id="transfer-discrepancy-box" class="card-danger mt-3 hidden">
-              <div class="title-sm">זוהה חוסר / פער מול תקן המשימה</div>
-              <div id="transfer-discrepancy-list" class="text-xs mt-1"></div>
-              <div class="text-2xs font-bold mt-2">חובה לפרט את הסיבה בשדה ההערות לפני החתימה.</div>
-            </div>
           </div>
 
           <div class="card">
             <h3 class="title-md mb-1">הערות בכתב ותיעוד מצולם</h3>
-            <p id="transfer-note-hint" class="text-xs text-muted mb-2">ההערה נשלחת למקבל ולהתראת המפקד (חובה במקרה של חוסר)</p>
             <textarea id="transfer-note" class="textarea" placeholder="הערות למקבל ולמפקד..."></textarea>
-
             <div class="photo-actions">
               <button type="button" class="btn btn-outline btn-sm" id="btn-t-cam" onclick="document.getElementById('transfer-cam-input').click()"></button>
               <button type="button" class="btn btn-outline btn-sm" id="btn-t-gal" onclick="document.getElementById('transfer-gal-input').click()"></button>
@@ -906,18 +884,13 @@
               <h3 class="title-md">חתימת המוסר *</h3>
               <button type="button" class="btn btn-xs btn-secondary" onclick="clearSig('sender')">נקה חתימה</button>
             </div>
-            <div class="sig-wrap">
-              <canvas id="sig-sender" class="sig-canvas"></canvas>
-            </div>
-            <p class="text-2xs text-muted mt-2">מיד לאחר השליחה ייפתח חלון אישור המקבל באותו טלפון.</p>
-
+            <div class="sig-wrap"><canvas id="sig-sender" class="sig-canvas"></canvas></div>
             <button type="button" id="btn-submit-transfer" class="btn btn-primary w-full mt-3" onclick="submitTransfer()">
               שמור מסירה ועבור לחתימת המקבל
             </button>
           </div>
         </section>
 
-        <!-- TAB 3: RECEIVE -->
         <section id="tab-receive" class="tab-section hidden">
           <div class="card">
             <div class="flex items-center justify-between gap-2 mb-1">
@@ -929,7 +902,6 @@
           <div id="incoming-list"></div>
         </section>
 
-        <!-- TAB 4: MISSION SUMMARY -->
         <section id="tab-summary" class="tab-section hidden">
           <div class="card">
             <div class="flex items-center justify-between gap-2 mb-1">
@@ -943,50 +915,20 @@
             <h3 class="title-md mb-2">כתיבת סיכום משימה חדש</h3>
             <form id="summary-form" onsubmit="handleSubmitSummary(event)">
               <div class="summary-grid-2">
-                <div class="form-group">
-                  <label class="form-label">צמוד *</label>
-                  <input type="text" id="sum-tzamud" class="input" required placeholder="שם הצמוד" />
-                </div>
-                <div class="form-group">
-                  <label class="form-label">מפקד בכיר *</label>
-                  <input type="text" id="sum-senior" class="input" required placeholder="שם המפקד הבכיר" />
-                </div>
-              </div>
-              <div class="summary-grid-2">
-                <div class="form-group">
-                  <label class="form-label">נהג</label>
-                  <input type="text" id="sum-driver" class="input" placeholder="שם הנהג" />
-                </div>
-                <div class="form-group">
-                  <label class="form-label">נוכח לילה</label>
-                  <input type="text" id="sum-night" class="input" placeholder="שם נוכח לילה" />
-                </div>
+                <div class="form-group"><label class="form-label">צמוד *</label><input type="text" id="sum-tzamud" class="input" required /></div>
+                <div class="form-group"><label class="form-label">מפקד בכיר *</label><input type="text" id="sum-senior" class="input" required /></div>
+                <div class="form-group"><label class="form-label">נהג</label><input type="text" id="sum-driver" class="input" /></div>
+                <div class="form-group"><label class="form-label">נוכח לילה</label><input type="text" id="sum-night" class="input" /></div>
               </div>
               <div class="summary-grid-3">
-                <div class="form-group">
-                  <label class="form-label">מקדים 1</label>
-                  <input type="text" id="sum-adv1" class="input" placeholder="שם מקדים 1" />
-                </div>
-                <div class="form-group">
-                  <label class="form-label">מקדים 2</label>
-                  <input type="text" id="sum-adv2" class="input" placeholder="שם מקדים 2" />
-                </div>
-                <div class="form-group">
-                  <label class="form-label">מקדים 3</label>
-                  <input type="text" id="sum-adv3" class="input" placeholder="שם מקדים 3" />
-                </div>
+                <div class="form-group"><label class="form-label">מקדים 1</label><input type="text" id="sum-adv1" class="input" /></div>
+                <div class="form-group"><label class="form-label">מקדים 2</label><input type="text" id="sum-adv2" class="input" /></div>
+                <div class="form-group"><label class="form-label">מקדים 3</label><input type="text" id="sum-adv3" class="input" /></div>
               </div>
-              <div class="form-group">
-                <label class="form-label" style="color:var(--green-700);">שימור *</label>
-                <textarea id="sum-sustain" class="textarea" required placeholder="מה עבד טוב וחשוב לשמר..."></textarea>
-              </div>
-              <div class="form-group">
-                <label class="form-label" style="color:var(--amber-700);">שיפור *</label>
-                <textarea id="sum-improve" class="textarea" required placeholder="מה דורש שיפור במשימה הבאה..."></textarea>
-              </div>
+              <div class="form-group"><label class="form-label" style="color:var(--green-700);">שימור *</label><textarea id="sum-sustain" class="textarea" required></textarea></div>
+              <div class="form-group"><label class="form-label" style="color:var(--amber-700);">שיפור *</label><textarea id="sum-improve" class="textarea" required></textarea></div>
               <button type="submit" id="btn-submit-summary" class="btn btn-primary w-full">שמור ופרסם סיכום משימה</button>
             </form>
-
             <div id="post-summary-card" class="card-success mt-3 hidden">
               <div class="title-sm">הסיכום נשמר — מוכן לייצוא ל-WhatsApp</div>
               <div class="flex gap-2 mt-2">
@@ -998,39 +940,25 @@
 
           <div class="card">
             <h3 class="title-md mb-2">טבלת סיכומים — <span id="summary-table-mission"></span></h3>
-            <div style="overflow-x:auto;">
-              <table class="summary-table">
-                <thead>
-                  <tr>
-                    <th>תאריך</th>
-                    <th>צמוד</th>
-                    <th>נוכח לילה</th>
-                    <th>מקדימים</th>
-                  </tr>
-                </thead>
-                <tbody id="summary-table-body"></tbody>
-              </table>
-            </div>
+            <table class="summary-table">
+              <thead><tr><th>תאריך</th><th>צמוד</th><th>נוכח לילה</th><th>מקדימים</th></tr></thead>
+              <tbody id="summary-table-body"></tbody>
+            </table>
             <div id="summary-empty-msg" class="text-xs text-muted text-center mt-2 hidden">טרם הוזנו סיכומי משימה עבור משימה זו.</div>
           </div>
         </section>
 
-        <!-- TAB 5: HISTORY -->
         <section id="tab-history" class="tab-section hidden">
           <div class="card">
             <div class="flex items-center justify-between gap-2 mb-2">
-              <div>
-                <h2 class="title-lg">היסטוריית חתימות — <span id="history-mission-name"></span></h2>
-                <p class="text-2xs text-muted mt-1">רשומה חתומה נעולה לשינוי או מחיקה. תיקון נעשה ברשומה חדשה.</p>
-              </div>
+              <h2 class="title-lg">היסטוריית חתימות — <span id="history-mission-name"></span></h2>
               <button type="button" id="btn-export-csv" class="btn btn-xs btn-outline shrink-0 hidden" onclick="exportHistoryCSV()">ייצוא CSV</button>
             </div>
-            <input type="text" id="history-search" class="input mt-2" placeholder="חיפוש לפי מוסר, מקבל או הערה..." oninput="renderHistoryTab()" />
+            <input type="text" id="history-search" class="input" placeholder="חיפוש לפי מוסר או מקבל..." oninput="renderAll()" />
           </div>
           <div id="history-list"></div>
         </section>
 
-        <!-- TAB 6: COMMANDER -->
         <section id="tab-commander" class="tab-section hidden">
           <div class="card" style="background:var(--navy-900); color:var(--white); border-color:var(--navy-800);">
             <div class="flex items-center justify-between gap-2">
@@ -1038,15 +966,14 @@
                 <div class="title-md">מסך מפקד יחידתי</div>
                 <div class="text-2xs" style="color:var(--slate-300); margin-top:2px;">הרשאת מפקד גלובלית — גישה מלאה לכל 4 המשימות</div>
               </div>
-              <span class="badge" style="background:var(--blue-700); color:var(--white);">כל המשימות</span>
+              <button type="button" class="btn btn-xs btn-outline" onclick="requestBrowserNotifications()">הפעל התראות</button>
             </div>
           </div>
 
           <div class="cmd-subnav">
             <button type="button" id="cmd-sub-commanders" class="cmd-subbtn active" onclick="setCmdSub('commanders')">ניהול מפקדים</button>
             <button type="button" id="cmd-sub-alerts" class="cmd-subbtn" onclick="setCmdSub('alerts')">
-              <span>התראות</span>
-              <span id="cmd-alerts-sub-badge" class="cmd-sub-badge hidden">0</span>
+              <span>התראות</span><span id="cmd-alerts-sub-badge" class="cmd-sub-badge hidden">0</span>
             </button>
             <button type="button" id="cmd-sub-status" class="cmd-subbtn" onclick="setCmdSub('status')">מצב וייצוא</button>
             <button type="button" id="cmd-sub-audit" class="cmd-subbtn" onclick="setCmdSub('audit')">יומן ציוד</button>
@@ -1054,11 +981,9 @@
 
           <div id="cmd-panel-commanders">
             <div class="card">
-              <div class="flex items-center justify-between mb-2">
-                <h3 class="title-md">שמות מראש למשימה — <span id="roster-cmd-mission"></span></h3>
-              </div>
+              <h3 class="title-md mb-2">שמות מראש למשימה — <span id="roster-cmd-mission"></span></h3>
               <form onsubmit="handleAddRosterForm(event)" class="flex gap-2 mb-2">
-                <input type="text" id="cmd-roster-input" class="input flex-1" required placeholder="הוסף שם למשימה (למשל: שילה, אלכס)" />
+                <input type="text" id="cmd-roster-input" class="input flex-1" required placeholder="הוסף שם למשימה" />
                 <button type="submit" class="btn btn-primary btn-sm shrink-0">הוסף</button>
               </form>
               <div id="cmd-roster-list"></div>
@@ -1066,21 +991,17 @@
 
             <div class="card">
               <div class="flex items-center justify-between mb-2">
-                <h3 class="title-md">מפקדים פעילים במערכת</h3>
-                <span id="cmd-count-badge" class="badge badge-dark">0</span>
+                <h3 class="title-md">מפקדים פעילים במערכת</h3><span id="cmd-count-badge" class="badge badge-dark">0</span>
               </div>
               <div id="cmd-active-list"></div>
-              <div style="border-top:1px solid var(--slate-200); padding-top:11px; margin-top:11px;">
-                <label class="form-label">הוסף מפקד מראש לפי כתובת אימייל:</label>
-                <form onsubmit="handleAddCommanderByEmail(event)" class="flex gap-2">
-                  <input type="email" id="cmd-manual-email" class="input ltr text-left flex-1" required placeholder="commander@example.com" />
-                  <button type="submit" class="btn btn-primary btn-sm shrink-0">הוסף מפקד</button>
-                </form>
-              </div>
+              <form onsubmit="handleAddCommanderByEmail(event)" class="flex gap-2 mt-3">
+                <input type="email" id="cmd-manual-email" class="input ltr text-left flex-1" required placeholder="commander@example.com" />
+                <button type="submit" class="btn btn-primary btn-sm shrink-0">הוסף מפקד</button>
+              </form>
             </div>
 
             <div class="card">
-              <h3 class="title-md mb-2">יומן שינויי הרשאות מפקדים (נעול)</h3>
+              <h3 class="title-md mb-2">יומן שינויי הרשאות מפקדים</h3>
               <div id="cmd-role-logs-list"></div>
             </div>
           </div>
@@ -1088,17 +1009,11 @@
           <div id="cmd-panel-alerts" class="hidden">
             <div id="cmd-pw-requests-wrap" class="card hidden" style="border-color:var(--amber-700); background:var(--amber-50);">
               <div class="flex items-center justify-between mb-2">
-                <h3 class="title-md" style="color:var(--amber-700);">בקשות איפוס סיסמה ממתינות</h3>
-                <span id="cmd-pw-count" class="badge badge-amber">0</span>
+                <h3 class="title-md" style="color:var(--amber-700);">בקשות איפוס סיסמה ממתינות</h3><span id="cmd-pw-count" class="badge badge-amber">0</span>
               </div>
               <div id="cmd-pw-requests-list"></div>
             </div>
-
             <div class="card">
-              <div class="flex items-center justify-between gap-2 mb-2">
-                <h3 class="title-md">התראות וחוסרים בזמן אמת</h3>
-                <button type="button" class="btn btn-xs btn-outline" onclick="requestBrowserNotifications()">הפעל התראות</button>
-              </div>
               <div class="segmented">
                 <button type="button" id="alert-filter-current" class="segmented-btn active" onclick="setAlertScope('current')">המשימה הנוכחית</button>
                 <button type="button" id="alert-filter-all" class="segmented-btn" onclick="setAlertScope('all')">כל המשימות</button>
@@ -1110,10 +1025,7 @@
           <div id="cmd-panel-status" class="hidden">
             <div class="card">
               <div class="flex items-center justify-between gap-2 mb-2">
-                <div>
-                  <h3 class="title-md">מצב חתימות חי — <span id="status-mission-name"></span></h3>
-                  <p class="text-2xs text-muted mt-1">מי חתום כרגע על כל פריט במשימה הנבחרת</p>
-                </div>
+                <h3 class="title-md">מצב חתימות חי — <span id="status-mission-name"></span></h3>
                 <div class="flex gap-1 shrink-0">
                   <button type="button" class="btn btn-sm btn-primary" onclick="exportHistoryCSV()">ייצוא CSV</button>
                   <button type="button" class="btn btn-sm btn-danger-outline" onclick="openResetMissionModal()">נקה היסטוריה</button>
@@ -1133,26 +1045,12 @@
       </main>
 
       <nav class="bottom-nav">
-        <button type="button" id="nav-equipment" class="nav-item active" onclick="switchTab('equipment')">
-          <span class="nav-svg" data-icon="list"></span><span>ציוד</span>
-        </button>
-        <button type="button" id="nav-transfer" class="nav-item" onclick="switchTab('transfer')">
-          <span class="nav-svg" data-icon="send"></span><span>מסירה</span>
-        </button>
-        <button type="button" id="nav-receive" class="nav-item" onclick="switchTab('receive')">
-          <span class="nav-svg" data-icon="inbox"></span><span>קבלה</span>
-          <span id="nav-receive-badge" class="nav-badge hidden">0</span>
-        </button>
-        <button type="button" id="nav-summary" class="nav-item" onclick="switchTab('summary')">
-          <span class="nav-svg" data-icon="fileText"></span><span>סיכום</span>
-        </button>
-        <button type="button" id="nav-history" class="nav-item" onclick="switchTab('history')">
-          <span class="nav-svg" data-icon="clock"></span><span>היסטוריה</span>
-        </button>
-        <button type="button" id="nav-commander" class="nav-item nav-cmd-highlight hidden" onclick="switchTab('commander')">
-          <span class="nav-svg" data-icon="shield"></span><span>מפקד</span>
-          <span id="nav-commander-badge" class="nav-badge hidden">0</span>
-        </button>
+        <button type="button" id="nav-equipment" class="nav-item active" onclick="switchTab('equipment')"><span class="nav-svg" data-icon="list"></span><span>ציוד</span></button>
+        <button type="button" id="nav-transfer" class="nav-item" onclick="switchTab('transfer')"><span class="nav-svg" data-icon="send"></span><span>מסירה</span></button>
+        <button type="button" id="nav-receive" class="nav-item" onclick="switchTab('receive')"><span class="nav-svg" data-icon="inbox"></span><span>קבלה</span><span id="nav-receive-badge" class="nav-badge hidden">0</span></button>
+        <button type="button" id="nav-summary" class="nav-item" onclick="switchTab('summary')"><span class="nav-svg" data-icon="fileText"></span><span>סיכום</span></button>
+        <button type="button" id="nav-history" class="nav-item" onclick="switchTab('history')"><span class="nav-svg" data-icon="clock"></span><span>היסטוריה</span></button>
+        <button type="button" id="nav-commander" class="nav-item nav-cmd-highlight hidden" onclick="switchTab('commander')"><span class="nav-svg" data-icon="shield"></span><span>מפקד</span><span id="nav-commander-badge" class="nav-badge hidden">0</span></button>
       </nav>
     </div>
   </div>
@@ -1160,10 +1058,7 @@
   <!-- MODALS -->
   <div id="modal-forgot" class="modal-overlay hidden">
     <div class="modal-card">
-      <div class="flex items-center justify-between mb-3">
-        <h3 class="title-lg">איפוס סיסמת מפקד</h3>
-        <button type="button" class="btn btn-xs btn-secondary" onclick="closeForgotModal()">סגור</button>
-      </div>
+      <div class="flex items-center justify-between mb-3"><h3 class="title-lg">איפוס סיסמת מפקד</h3><button type="button" class="btn btn-xs btn-secondary" onclick="closeForgotModal()">סגור</button></div>
       <div id="fp-err" class="card-danger text-xs font-bold mb-2 hidden"></div>
       <div id="fp-ok" class="card-success text-xs font-bold mb-2 hidden"></div>
       <form onsubmit="handleForgotByCode(event)">
@@ -1183,54 +1078,32 @@
     <div class="modal-card">
       <h3 class="title-lg mb-2" style="color:var(--red-700);">אישור ניקוי היסטוריה והחזרת ציוד למאגר</h3>
       <p id="reset-mission-desc" class="text-xs text-muted mb-2"></p>
-      <div class="card-danger text-xs mb-3">פעולה זו תמחק את כל רשומות ההיסטוריה של המשימה הנבחרת ותחזיר את כל הציוד למאגר.</div>
-      <div class="form-group">
-        <label class="form-label">הקלד <strong>איפוס</strong> לאישור סופי:</label>
-        <input type="text" id="reset-confirm-input" class="input" placeholder="איפוס" />
-      </div>
-      <div class="flex gap-2">
-        <button type="button" class="btn btn-secondary flex-1" onclick="closeResetMissionModal()">ביטול</button>
-        <button type="button" id="btn-confirm-reset-mission" class="btn btn-danger flex-1" onclick="confirmResetMission()">כן, אני בטוח — נקה</button>
-      </div>
+      <div class="form-group"><label class="form-label">הקלד <strong>איפוס</strong> לאישור:</label><input type="text" id="reset-confirm-input" class="input" placeholder="איפוס" /></div>
+      <div class="flex gap-2"><button type="button" class="btn btn-secondary flex-1" onclick="closeResetMissionModal()">ביטול</button><button type="button" id="btn-confirm-reset-mission" class="btn btn-danger flex-1" onclick="confirmResetMission()">כן, אני בטוח — נקה</button></div>
     </div>
   </div>
 
   <div id="modal-summary-view" class="modal-overlay hidden" onclick="closeSummaryModal()">
     <div class="modal-card" onclick="event.stopPropagation()">
-      <div class="flex items-center justify-between mb-3">
-        <h3 class="title-lg">פרטי סיכום משימה</h3>
-        <button type="button" class="btn btn-xs btn-secondary" onclick="closeSummaryModal()">סגור</button>
-      </div>
+      <div class="flex items-center justify-between mb-3"><h3 class="title-lg">פרטי סיכום משימה</h3><button type="button" class="btn btn-xs btn-secondary" onclick="closeSummaryModal()">סגור</button></div>
       <div id="summary-modal-content"></div>
-      <div class="flex gap-2 mt-3">
-        <button type="button" id="btn-modal-sum-wa" class="btn btn-whatsapp btn-sm flex-1">ייצא ל-WhatsApp</button>
-        <button type="button" id="btn-modal-sum-copy" class="btn btn-outline btn-sm flex-1">העתק טקסט</button>
-      </div>
+      <div class="flex gap-2 mt-3"><button type="button" id="btn-modal-sum-wa" class="btn btn-whatsapp btn-sm flex-1">ייצא ל-WhatsApp</button><button type="button" id="btn-modal-sum-copy" class="btn btn-outline btn-sm flex-1">העתק טקסט</button></div>
     </div>
   </div>
 
   <div id="modal-review" class="modal-overlay hidden">
     <div class="modal-card">
-      <div class="flex items-center justify-between mb-2">
-        <h3 class="title-lg">בדיקה ואישור קבלת ציוד</h3>
-        <button type="button" class="btn btn-xs btn-secondary" onclick="closeReviewModal()">סגור</button>
-      </div>
+      <div class="flex items-center justify-between mb-2"><h3 class="title-lg">בדיקה ואישור קבלת ציוד</h3><button type="button" class="btn btn-xs btn-secondary" onclick="closeReviewModal()">סגור</button></div>
       <div id="review-details"></div>
-      <div class="card-soft mt-3">
-        <div class="title-sm mb-2">סמן כל פריט שקיבלת בפועל:</div>
-        <div id="review-checklist"></div>
-      </div>
+      <div class="card-soft mt-3"><div class="title-sm mb-2">סמן כל פריט שקיבלת בפועל:</div><div id="review-checklist"></div></div>
       <div class="segmented mt-3 mb-3">
         <button type="button" id="rev-mode-confirm" class="segmented-btn active" onclick="setReviewMode('confirm')">אשר קבלה וחתום</button>
         <button type="button" id="rev-mode-shortage" class="segmented-btn" onclick="setReviewMode('shortage')">דווח על חוסר</button>
       </div>
-      <div id="rev-shortage-wrap" class="card-danger mb-3 hidden">
-        <label class="form-label" style="color:var(--red-700);">פירוט החוסר / אי-התאמה *</label>
-        <input type="text" id="rev-shortage-detail" class="input" placeholder="פרט מה חסר או לא תקין" />
-      </div>
+      <div id="rev-shortage-wrap" class="card-danger mb-3 hidden"><label class="form-label" style="color:var(--red-700);">פירוט החוסר *</label><input type="text" id="rev-shortage-detail" class="input" /></div>
       <div class="form-group">
         <label class="form-label">הערות המקבל ותיעוד מצולם</label>
-        <textarea id="rev-note" class="textarea" placeholder="הוסף הערה..."></textarea>
+        <textarea id="rev-note" class="textarea"></textarea>
         <div class="photo-actions">
           <button type="button" class="btn btn-outline btn-sm" id="btn-r-cam" onclick="document.getElementById('review-cam-input').click()"></button>
           <button type="button" class="btn btn-outline btn-sm" id="btn-r-gal" onclick="document.getElementById('review-gal-input').click()"></button>
@@ -1240,10 +1113,7 @@
         <div id="review-photos-preview" class="photo-grid"></div>
       </div>
       <div class="form-group">
-        <div class="flex items-center justify-between mb-1">
-          <label class="form-label" style="margin:0;">חתימת המקבל *</label>
-          <button type="button" class="btn btn-xs btn-secondary" onclick="clearSig('recipient')">נקה</button>
-        </div>
+        <div class="flex items-center justify-between mb-1"><label class="form-label" style="margin:0;">חתימת המקבל *</label><button type="button" class="btn btn-xs btn-secondary" onclick="clearSig('recipient')">נקה</button></div>
         <div class="sig-wrap"><canvas id="sig-recipient" class="sig-canvas"></canvas></div>
       </div>
       <button type="button" id="btn-submit-review" class="btn btn-success w-full" onclick="submitReview()">אשר קבלה וחתום</button>
@@ -1252,70 +1122,46 @@
 
   <div id="modal-eq-edit" class="modal-overlay hidden">
     <div class="modal-card">
-      <div class="flex items-center justify-between mb-3">
-        <h3 class="title-lg">עריכת פריט ציוד</h3>
-        <button type="button" class="btn btn-xs btn-secondary" onclick="closeEqEditModal()">סגור</button>
-      </div>
-      <div class="form-group"><label class="form-label">שם הפריט / הבדיקה *</label><input type="text" id="edit-eq-name" class="input" /></div>
+      <div class="flex items-center justify-between mb-3"><h3 class="title-lg">עריכת פריט ציוד</h3><button type="button" class="btn btn-xs btn-secondary" onclick="closeEqEditModal()">סגור</button></div>
+      <div class="form-group"><label class="form-label">שם *</label><input type="text" id="edit-eq-name" class="input" /></div>
       <div class="flex gap-2 mb-3">
-        <div class="flex-1"><label class="form-label">סוג</label><select id="edit-eq-type" class="select"><option value="item">ציוד (כמות)</option><option value="check">בדיקה (כן/לא)</option></select></div>
-        <div style="width:90px;"><label class="form-label">כמות תקן</label><input type="number" id="edit-eq-qty" class="input text-center tabular" min="0" /></div>
+        <div class="flex-1"><label class="form-label">סוג</label><select id="edit-eq-type" class="select"><option value="item">ציוד</option><option value="check">בדיקה</option></select></div>
+        <div style="width:90px;"><label class="form-label">כמות</label><input type="number" id="edit-eq-qty" class="input text-center tabular" min="0" /></div>
       </div>
-      <div class="form-group"><label class="form-label">סיבת השינוי</label><input type="text" id="edit-eq-reason" class="input" /></div>
+      <div class="form-group"><label class="form-label">סיבה</label><input type="text" id="edit-eq-reason" class="input" /></div>
       <button type="button" class="btn btn-primary w-full" onclick="confirmEditEquipment()">שמור שינויים</button>
     </div>
   </div>
 
   <div id="modal-eq-delete" class="modal-overlay hidden">
     <div class="modal-card">
-      <h3 class="title-lg mb-2">הסרת פריט מהמשימה</h3>
-      <p id="del-eq-msg" class="text-xs text-muted mb-3"></p>
-      <div class="form-group"><label class="form-label">סיבת ההסרה</label><input type="text" id="del-eq-reason" class="input" /></div>
-      <div class="flex gap-2">
-        <button type="button" class="btn btn-secondary flex-1" onclick="closeEqDeleteModal()">ביטול</button>
-        <button type="button" class="btn btn-danger flex-1" onclick="confirmDeleteEquipment()">הסר פריט</button>
-      </div>
+      <h3 class="title-lg mb-2">הסרת פריט</h3><p id="del-eq-msg" class="text-xs text-muted mb-3"></p>
+      <div class="form-group"><label class="form-label">סיבה</label><input type="text" id="del-eq-reason" class="input" /></div>
+      <div class="flex gap-2"><button type="button" class="btn btn-secondary flex-1" onclick="closeEqDeleteModal()">ביטול</button><button type="button" class="btn btn-danger flex-1" onclick="confirmDeleteEquipment()">הסר</button></div>
     </div>
   </div>
 
   <div id="modal-correction" class="modal-overlay hidden">
     <div class="modal-card">
-      <div class="flex items-center justify-between mb-2">
-        <h3 class="title-lg">יצירת רשומת תיקון</h3>
-        <button type="button" class="btn btn-xs btn-secondary" onclick="closeCorrectionModal()">סגור</button>
-      </div>
-      <div id="corr-ref-info" class="card-soft text-xs mb-3"></div>
-      <div class="form-group"><label class="form-label">פירוט התיקון *</label><textarea id="corr-text" class="textarea"></textarea></div>
+      <div class="flex items-center justify-between mb-2"><h3 class="title-lg">רשומת תיקון</h3><button type="button" class="btn btn-xs btn-secondary" onclick="closeCorrectionModal()">סגור</button></div>
+      <div class="form-group"><label class="form-label">פירוט *</label><textarea id="corr-text" class="textarea"></textarea></div>
       <div class="sig-wrap"><canvas id="sig-correction" class="sig-canvas"></canvas></div>
-      <button type="button" class="btn btn-primary w-full mt-3" onclick="submitCorrection()">שמור רשומת תיקון</button>
+      <button type="button" class="btn btn-primary w-full mt-3" onclick="submitCorrection()">שמור תיקון</button>
     </div>
   </div>
 
   <div id="modal-remove-cmd" class="modal-overlay hidden">
     <div class="modal-card">
-      <h3 class="title-lg mb-2">הסרת הרשאת מפקד</h3>
-      <p id="remove-cmd-msg" class="text-xs text-muted mb-3"></p>
-      <div class="flex gap-2">
-        <button type="button" class="btn btn-secondary flex-1" onclick="closeRemoveCmdModal()">ביטול</button>
-        <button type="button" class="btn btn-danger flex-1" onclick="confirmRemoveCommander()">הסר הרשאה</button>
-      </div>
+      <h3 class="title-lg mb-2">הסרת הרשאת מפקד</h3><p id="remove-cmd-msg" class="text-xs text-muted mb-3"></p>
+      <div class="flex gap-2"><button type="button" class="btn btn-secondary flex-1" onclick="closeRemoveCmdModal()">ביטול</button><button type="button" class="btn btn-danger flex-1" onclick="confirmRemoveCommander()">הסר</button></div>
     </div>
   </div>
 
   <div id="modal-settings" class="modal-overlay hidden">
     <div class="modal-card">
-      <div class="flex items-center justify-between mb-3">
-        <h3 class="title-lg">הגדרות מצב</h3>
-        <button type="button" class="btn btn-xs btn-secondary" onclick="closeSettingsModal()">סגור</button>
-      </div>
-      <div id="set-worker-preview-row" class="item-row hidden">
-        <div><div class="title-sm">תצוגת עובד (לבדיקה)</div></div>
-        <label class="switch"><input type="checkbox" id="chk-worker-preview" onchange="toggleWorkerPreview(this.checked)" /><span class="slider"></span></label>
-      </div>
-      <div class="item-row">
-        <div><div class="title-sm">סימולציית אין קליטה</div></div>
-        <label class="switch"><input type="checkbox" id="chk-sim-offline" onchange="toggleSimOffline(this.checked)" /><span class="slider"></span></label>
-      </div>
+      <div class="flex items-center justify-between mb-3"><h3 class="title-lg">הגדרות מצב</h3><button type="button" class="btn btn-xs btn-secondary" onclick="closeSettingsModal()">סגור</button></div>
+      <div id="set-worker-preview-row" class="item-row hidden"><div><div class="title-sm">תצוגת עובד</div></div><label class="switch"><input type="checkbox" id="chk-worker-preview" onchange="toggleWorkerPreview(this.checked)" /><span class="slider"></span></label></div>
+      <div class="item-row"><div><div class="title-sm">סימולציית אין קליטה</div></div><label class="switch"><input type="checkbox" id="chk-sim-offline" onchange="toggleSimOffline(this.checked)" /><span class="slider"></span></label></div>
       <button type="button" class="btn btn-danger-outline w-full mt-4" onclick="handleLogout()">החלף מצב / יציאה</button>
     </div>
   </div>
@@ -1328,9 +1174,7 @@
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
     import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-    import {
-      getFirestore, collection, doc, getDoc, setDoc, addDoc, updateDoc, deleteDoc, getDocs, onSnapshot, writeBatch
-    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+    import { getFirestore, collection, doc, getDoc, setDoc, addDoc, updateDoc, deleteDoc, onSnapshot, writeBatch } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
     const SVG_PATHS = {
       shield: '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>',
@@ -1342,7 +1186,6 @@
       settings: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>',
       wifiOff: '<line x1="1" y1="1" x2="23" y2="23"/><path d="M16.72 11.06A10.94 10.94 0 0 1 19 12.55"/>',
       x: '<line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>',
-      lock: '<rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>',
       trash: '<polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>',
       edit: '<path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/>',
       camera: '<path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/>',
@@ -1383,34 +1226,14 @@
     const docRef = (n, id) => doc(db, 'artifacts', appId, 'public', 'data', n, id);
 
     const state = {
-      mode: 'device',
-      commanderEmail: '',
-      commanders: [],
-      roster: [],
-      equipment: [...PNINA_BASELINE_ITEMS],
-      transfers: [],
-      summaries: [],
-      alerts: [],
-      passwordRequests: [],
-      auditLogs: [],
-      poolResetAt: {},
-      activeMissionId: 'pnina',
-      activeTab: 'equipment',
-      cmdSub: 'commanders',
-      alertScope: 'current',
-      quickAddType: 'item',
-      workerPreview: false,
-      simOffline: false,
-      transferDraft: {},
-      transferPhotos: [],
-      reviewTransferId: null,
-      reviewMode: 'confirm',
-      reviewChecks: {},
-      reviewPhotos: [],
-      correctionRefId: null,
-      editEqId: null,
-      deleteEqId: null,
-      removeCmdEmail: null
+      mode: 'device', commanderEmail: '', commanders: [], roster: [],
+      equipment: [...PNINA_BASELINE_ITEMS], transfers: [], summaries: [], alerts: [],
+      passwordRequests: [], auditLogs: [], poolResetAt: {},
+      activeMissionId: 'pnina', activeTab: 'equipment', cmdSub: 'commanders',
+      alertScope: 'current', quickAddType: 'item', workerPreview: false, simOffline: false,
+      transferDraft: {}, transferPhotos: [], reviewTransferId: null, reviewMode: 'confirm',
+      reviewChecks: {}, reviewPhotos: [], correctionRefId: null, editEqId: null, deleteEqId: null, removeCmdEmail: null,
+      knownAlertIds: new Set(), initialAlertsLoaded: false
     };
 
     const normEmail = (e) => (e || '').trim().toLowerCase();
@@ -1429,21 +1252,29 @@
       setTimeout(() => el.remove(), 3500);
     }
 
+    function playChime() {
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = ctx.createOscillator(), gain = ctx.createGain();
+        osc.type = 'sine'; osc.frequency.setValueAtTime(780, ctx.currentTime);
+        gain.gain.setValueAtTime(0.08, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.25);
+        osc.connect(gain); gain.connect(ctx.destination); osc.start(); osc.stop(ctx.currentTime + 0.26);
+      } catch (_) {}
+    }
+
     async function hashPassword(str) {
       const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('eq_unit_v3_' + str));
       return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
     }
-
     function openWhatsApp(phone, text) { window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank'); }
     function openSMS(phone, text) { window.location.href = `sms:?&body=${encodeURIComponent(text)}`; }
-
     function formatSummaryForWhatsApp(s) {
       const mName = getMissionObj(s.missionId).fullName;
       const advLines = [s.advance1 && `מקדים 1: ${s.advance1}`, s.advance2 && `מקדים 2: ${s.advance2}`, s.advance3 && `מקדים 3: ${s.advance3}`].filter(Boolean).join('\n');
       return [`*סיכום משימה — ${mName}*`, `תאריך: ${fmtDate(s.createdAt)}`, `צמוד: ${s.tzamud}`, `מפקד בכיר: ${s.senior}`, `נהג: ${s.driver || '—'}`, `נוכח לילה: ${s.night || '—'}`, advLines, `*שימור:* ${s.sustain}`, `*שיפור:* ${s.improve}`].filter(Boolean).join('\n');
     }
 
-    // Photos & Lightbox
     function compressImageFile(file) {
       return new Promise((resolve, reject) => {
         const reader = new FileReader();
@@ -1476,7 +1307,6 @@
     window.openLightbox = (src) => { document.getElementById('lightbox-img').src = src; document.getElementById('lightbox').classList.remove('hidden'); };
     window.closeLightbox = () => document.getElementById('lightbox').classList.add('hidden');
 
-    // Signatures
     const sigPads = {};
     function initSigPad(key, canvasId) {
       const canvas = document.getElementById(canvasId); if (!canvas) return;
@@ -1491,7 +1321,6 @@
     }
     window.clearSig = (k) => sigPads[k]?.clear();
 
-    // Entry & Auth
     window.enterDeviceMode = (missionId) => {
       state.mode = 'device'; state.commanderEmail = ''; state.activeMissionId = missionId;
       localStorage.setItem(SESSION_KEY, JSON.stringify({ mode: 'device', missionId }));
@@ -1520,14 +1349,11 @@
       document.getElementById('screen-auth').classList.remove('hidden');
     };
 
-    // Forgot Password Modal
     window.openForgotModal = () => { document.getElementById('fp-err').classList.add('hidden'); document.getElementById('fp-ok').classList.add('hidden'); document.getElementById('modal-forgot').classList.remove('hidden'); };
     window.closeForgotModal = () => document.getElementById('modal-forgot').classList.add('hidden');
     window.handleForgotByCode = async (e) => {
       e.preventDefault();
-      const em = normEmail(document.getElementById('fp-code-id').value);
-      const pin = document.getElementById('fp-code-pin').value.trim();
-      const np = document.getElementById('fp-code-newpass').value;
+      const em = normEmail(document.getElementById('fp-code-id').value); const pin = document.getElementById('fp-code-pin').value.trim(); const np = document.getElementById('fp-code-newpass').value;
       const snap = await getDoc(docRef('app_users', em));
       if (!snap.exists() || snap.data().recoveryCode !== pin) { document.getElementById('fp-err').textContent = 'פרטים שגויים.'; document.getElementById('fp-err').classList.remove('hidden'); return; }
       await updateDoc(docRef('app_users', em), { passHash: await hashPassword(np), updatedAt: Date.now() });
@@ -1546,7 +1372,6 @@
       showToast(`סיסמה זמנית ל-${email}: ${temp}`, 'success');
     };
 
-    // Roster
     async function addRosterName(name) {
       const clean = (name || '').trim(); if (!clean || isOffline()) return;
       if (state.roster.some(r => r.missionId === state.activeMissionId && r.name.toLowerCase() === clean.toLowerCase())) return showToast('השם כבר קיים במשימה', 'info');
@@ -1557,7 +1382,6 @@
     window.handleAddRosterForm = async (e) => { e.preventDefault(); const i = document.getElementById('cmd-roster-input'); await addRosterName(i.value); i.value = ''; };
     window.removeRosterName = async (id) => { if (isEffectiveCommander()) await deleteDoc(docRef('mission_roster', id)); };
 
-    // Equipment CRUD + Audit
     const missionEquipment = (mId = state.activeMissionId) => state.equipment.filter(e => e.missionId === mId);
     const missionTransfers = (mId = state.activeMissionId) => state.transfers.filter(t => t.missionId === mId);
     const missionSummaries = (mId = state.activeMissionId) => state.summaries.filter(s => s.missionId === mId);
@@ -1605,7 +1429,6 @@
       await b.commit(); showToast('רשימת הבסיס של פנינה שוחזרה', 'success');
     };
 
-    // Custody, Transfer, Review, Correction
     function computeCustody(mId = state.activeMissionId) {
       const resetTs = state.poolResetAt[mId] || 0;
       const latest = missionTransfers(mId).find(t => t.type !== 'correction' && (t.status === 'approved' || t.status === 'discrepancy_reported') && (t.confirmedAt || t.createdAt || 0) > resetTs);
@@ -1628,6 +1451,7 @@
       await addDoc(colRef('commander_alerts'), { missionId: state.activeMissionId, transferId: ref.id, eventType: 'transfer_sent', fromName, toName, note, resolved: false, createdAt: Date.now() });
       document.getElementById('transfer-note').value = ''; state.transferPhotos = []; renderPhotoPreviews('transfer'); sigPads.sender.clear();
       showToast('נשמר — העבר את הטלפון למקבל לחתימה', 'success');
+      renderAll();
       openReviewModal(ref.id);
     };
 
@@ -1637,8 +1461,13 @@
       (tr.items || []).forEach(it => { state.reviewChecks[it.id] = true; });
       document.getElementById('review-details').innerHTML = `<div class="card-soft text-xs">מוסר: <strong>${esc(tr.fromName)}</strong> אל <strong>${esc(tr.toName)}</strong>${tr.senderNote ? `<div class="mt-1">הערה: ${esc(tr.senderNote)}</div>` : ''}${tr.senderSignature ? `<div class="mt-2"><img src="${esc(tr.senderSignature)}" class="sig-preview-img" /></div>` : ''}</div>`;
       document.getElementById('review-checklist').innerHTML = (tr.items || []).map(it => `<div class="item-row"><div class="title-sm">${esc(it.name)} (${it.type === 'check' ? (it.checked ? 'בוצע' : 'לא') : it.qty})</div><label class="switch"><input type="checkbox" checked onchange="state.reviewChecks['${esc(it.id)}']=this.checked" /><span class="slider"></span></label></div>`).join('');
-      setReviewMode('confirm'); document.getElementById('modal-review').classList.remove('hidden');
-      setTimeout(() => { if (!sigPads.recipient) initSigPad('recipient', 'sig-recipient'); else { sigPads.recipient.resize(); sigPads.recipient.clear(); } }, 50);
+      setReviewMode('confirm');
+      document.getElementById('modal-review').classList.remove('hidden');
+      setTimeout(() => {
+        if (!sigPads.recipient) initSigPad('recipient', 'sig-recipient');
+        sigPads.recipient.resize();
+        sigPads.recipient.clear();
+      }, 80);
     };
     window.closeReviewModal = () => document.getElementById('modal-review').classList.add('hidden');
     window.setReviewMode = (m) => { state.reviewMode = m; document.getElementById('rev-mode-confirm').classList.toggle('active', m === 'confirm'); document.getElementById('rev-mode-shortage').classList.toggle('active', m === 'shortage'); document.getElementById('rev-shortage-wrap').classList.toggle('hidden', m !== 'shortage'); };
@@ -1653,7 +1482,7 @@
       closeReviewModal(); showToast('הקבלה אושרה באותו טלפון', 'success');
     };
 
-    window.openCorrectionModal = (id) => { state.correctionRefId = id; document.getElementById('corr-text').value = ''; document.getElementById('modal-correction').classList.remove('hidden'); setTimeout(() => { if (!sigPads.correction) initSigPad('correction', 'sig-correction'); else { sigPads.correction.resize(); sigPads.correction.clear(); } }, 50); };
+    window.openCorrectionModal = (id) => { state.correctionRefId = id; document.getElementById('corr-text').value = ''; document.getElementById('modal-correction').classList.remove('hidden'); setTimeout(() => { if (!sigPads.correction) initSigPad('correction', 'sig-correction'); else { sigPads.correction.resize(); sigPads.correction.clear(); } }, 60); };
     window.closeCorrectionModal = () => document.getElementById('modal-correction').classList.add('hidden');
     window.submitCorrection = async () => {
       if (!sigPads.correction || sigPads.correction.isEmpty()) return showToast('יש לחתום', 'warning');
@@ -1662,7 +1491,6 @@
       closeCorrectionModal(); showToast('תיקון נשמר', 'success');
     };
 
-    // Summary & Reset
     window.handleSubmitSummary = async (e) => {
       e.preventDefault(); const v = (id) => document.getElementById(id).value.trim();
       const payload = { missionId: state.activeMissionId, tzamud: v('sum-tzamud'), senior: v('sum-senior'), driver: v('sum-driver'), night: v('sum-night'), advance1: v('sum-adv1'), advance2: v('sum-adv2'), advance3: v('sum-adv3'), sustain: v('sum-sustain'), improve: v('sum-improve'), createdAt: Date.now() };
@@ -1691,7 +1519,6 @@
       await batch.commit(); state.transferDraft = {}; closeResetMissionModal(); showToast('ההיסטוריה נוקתה והציוד הוחזר למאגר', 'success');
     };
 
-    // Commander helpers
     window.resolveAlert = async (id) => { await updateDoc(docRef('commander_alerts', id), { resolved: true, resolvedBy: state.commanderEmail, resolvedAt: Date.now() }); showToast('סומן כטופל', 'success'); };
     window.contactFromAlert = (id, via) => { const a = state.alerts.find(x => x.id === id); if (!a) return; const txt = `${a.fromName} -> ${a.toName} ${a.note || ''}`; if (via === 'wa') openWhatsApp('', txt); else openSMS('', txt); };
     window.handleAddCommanderByEmail = async (e) => { e.preventDefault(); const em = normEmail(document.getElementById('cmd-manual-email').value); if (!state.commanders.includes(em)) { await setDoc(docRef('settings', 'commanders'), { emails: [...state.commanders, em], updatedAt: Date.now() }); await addDoc(colRef('audit_logs'), { category: 'commander', action: `הוספת מפקד: ${em}`, byName: state.commanderEmail, createdAt: Date.now() }); } document.getElementById('cmd-manual-email').value = ''; };
@@ -1758,6 +1585,9 @@
       document.getElementById('cmd-pw-requests-wrap').classList.toggle('hidden', openPw.length === 0);
       document.getElementById('cmd-pw-count').textContent = openPw.length;
       document.getElementById('cmd-pw-requests-list').innerHTML = openPw.map(r => `<div class="item-row"><span class="text-xs">${esc(r.userEmail)}</span><button class="btn btn-xs btn-primary" onclick="resolvePwRequest('${esc(r.id)}','${esc(r.userEmail)}')">אפס סיסמה</button></div>`).join('');
+      const openAlerts = state.alerts.filter(a => !a.resolved).length + openPw.length;
+      document.getElementById('cmd-alerts-sub-badge').textContent = openAlerts; document.getElementById('cmd-alerts-sub-badge').classList.toggle('hidden', openAlerts === 0);
+      document.getElementById('nav-commander-badge').textContent = openAlerts; document.getElementById('nav-commander-badge').classList.toggle('hidden', !effCmd || openAlerts === 0);
       document.getElementById('cmd-alerts-list').innerHTML = state.alerts.filter(a => state.alertScope === 'all' || a.missionId === state.activeMissionId).slice(0, 25).map(a => `<div class="card"><div class="flex justify-between"><strong>${esc(a.fromName)} → ${esc(a.toName)}</strong><span class="badge ${a.resolved ? 'badge-green' : 'badge-red'}">${a.resolved ? 'טופל' : 'חדש'}</span></div>${a.note ? `<div class="text-xs mt-1">${esc(a.note)}</div>` : ''}${!a.resolved ? `<div class="flex gap-2 mt-2"><button class="btn btn-xs btn-success flex-1" onclick="resolveAlert('${esc(a.id)}')">סמן כטופל</button><button class="btn btn-xs btn-whatsapp" onclick="contactFromAlert('${esc(a.id)}','wa')">WhatsApp</button><button class="btn btn-xs btn-sms" onclick="contactFromAlert('${esc(a.id)}','sms')">SMS</button></div>` : ''}</div>`).join('');
       document.getElementById('status-mission-name').textContent = mObj.fullName;
       document.getElementById('cmd-custody-list').innerHTML = missionEquipment().filter(e => e.type === 'item').map(eq => { const c = custody[eq.id]; return `<div class="item-row"><span>${esc(eq.name)}</span><span class="badge ${c ? 'badge-blue' : 'badge-slate'}">${c ? `${esc(c.holderName)} (${c.qty})` : 'במאגר'}</span></div>`; }).join('');
@@ -1765,7 +1595,7 @@
       document.getElementById('cmd-eq-logs-list').innerHTML = state.auditLogs.filter(l => l.category === 'equipment' && (!l.missionId || l.missionId === state.activeMissionId)).slice(0, 30).map(l => `<div class="item-row"><div class="text-xs">${esc(l.action)}</div><span class="text-2xs text-muted">${fmtDate(l.createdAt)}</span></div>`).join('');
     }
 
-    (async () => {
+    async function initApp() {
       document.getElementById('hero-shield-slot').innerHTML = icon('shield', 26);
       document.getElementById('header-shield-slot').innerHTML = icon('shield', 18);
       document.getElementById('btn-header-settings').innerHTML = icon('settings', 17);
@@ -1777,27 +1607,55 @@
       document.getElementById('btn-r-gal').innerHTML = `${icon('image', 15)} בחר מגלריה`;
       document.querySelectorAll('.nav-svg').forEach(el => { el.innerHTML = icon(el.dataset.icon, 18); });
 
-      app = initializeApp(firebaseConfig); auth = getAuth(app); db = getFirestore(app);
-      await signInAnonymously(auth);
-      const pninaSnap = await getDoc(docRef('missions', 'pnina'));
-      if (!pninaSnap.exists() || !pninaSnap.data().seeded) { const b = writeBatch(db); PNINA_BASELINE_ITEMS.forEach(i => b.set(docRef('mission_equipment', i.id), i, { merge: true })); b.set(docRef('missions', 'pnina'), { seeded: true }, { merge: true }); await b.commit(); }
+      try {
+        app = initializeApp(firebaseConfig); auth = getAuth(app); db = getFirestore(app);
+        await signInAnonymously(auth);
+        const pninaSnap = await getDoc(docRef('missions', 'pnina'));
+        if (!pninaSnap.exists() || !pninaSnap.data().seeded) { const b = writeBatch(db); PNINA_BASELINE_ITEMS.forEach(i => b.set(docRef('mission_equipment', i.id), i, { merge: true })); b.set(docRef('missions', 'pnina'), { seeded: true }, { merge: true }); await b.commit(); }
 
-      onSnapshot(docRef('settings', 'commanders'), s => { state.commanders = (s.data()?.emails || []).map(normEmail); renderAll(); });
-      onSnapshot(colRef('missions'), s => { s.docs.forEach(d => { if (d.data().poolResetAt) state.poolResetAt[d.id] = d.data().poolResetAt; }); renderAll(); });
-      onSnapshot(colRef('mission_roster'), s => { state.roster = s.docs.map(d => ({ id: d.id, ...d.data() })); renderAll(); });
-      onSnapshot(colRef('mission_equipment'), s => { state.equipment = s.docs.map(d => ({ id: d.id, ...d.data(), missionId: d.data().missionId || 'pnina' })); renderAll(); });
-      onSnapshot(colRef('transfers'), s => { state.transfers = s.docs.map(d => ({ id: d.id, ...d.data(), missionId: d.data().missionId || 'pnina' })).sort((a,b) => (b.createdAt||0)-(a.createdAt||0)); renderAll(); });
-      onSnapshot(colRef('mission_summaries'), s => { state.summaries = s.docs.map(d => ({ id: d.id, ...d.data(), missionId: d.data().missionId || 'pnina' })).sort((a,b) => (b.createdAt||0)-(a.createdAt||0)); renderAll(); });
-      onSnapshot(colRef('commander_alerts'), s => { state.alerts = s.docs.map(d => ({ id: d.id, ...d.data(), missionId: d.data().missionId || 'pnina' })).sort((a,b) => (b.createdAt||0)-(a.createdAt||0)); renderAll(); });
-      onSnapshot(colRef('password_requests'), s => { state.passwordRequests = s.docs.map(d => ({ id: d.id, ...d.data() })).sort((a,b) => (b.createdAt||0)-(a.createdAt||0)); renderAll(); });
-      onSnapshot(colRef('audit_logs'), s => { state.auditLogs = s.docs.map(d => ({ id: d.id, ...d.data() })).sort((a,b) => (b.createdAt||0)-(a.createdAt||0)); renderAll(); });
+        onSnapshot(docRef('settings', 'commanders'), s => { state.commanders = (s.data()?.emails || []).map(normEmail); renderAll(); });
+        onSnapshot(colRef('missions'), s => { s.docs.forEach(d => { if (d.data().poolResetAt) state.poolResetAt[d.id] = d.data().poolResetAt; }); renderAll(); });
+        onSnapshot(colRef('mission_roster'), s => { state.roster = s.docs.map(d => ({ id: d.id, ...d.data() })); renderAll(); });
+        onSnapshot(colRef('mission_equipment'), s => { state.equipment = s.docs.map(d => ({ id: d.id, ...d.data(), missionId: d.data().missionId || 'pnina' })); renderAll(); });
+        onSnapshot(colRef('transfers'), s => { state.transfers = s.docs.map(d => ({ id: d.id, ...d.data(), missionId: d.data().missionId || 'pnina' })).sort((a,b) => (b.createdAt||0)-(a.createdAt||0)); renderAll(); });
+        onSnapshot(colRef('mission_summaries'), s => { state.summaries = s.docs.map(d => ({ id: d.id, ...d.data(), missionId: d.data().missionId || 'pnina' })).sort((a,b) => (b.createdAt||0)-(a.createdAt||0)); renderAll(); });
+        onSnapshot(colRef('commander_alerts'), (snap) => {
+          const list = snap.docs.map(d => ({ id: d.id, ...d.data(), missionId: d.data().missionId || 'pnina' })).sort((a,b) => (b.createdAt||0)-(a.createdAt||0));
+          if (state.initialAlertsLoaded && isEffectiveCommander()) {
+            list.forEach(a => {
+              if (!state.knownAlertIds.has(a.id) && !a.resolved) {
+                const isSummary = a.eventType === 'mission_summary';
+                const isShort = Array.isArray(a.discrepancies) && a.discrepancies.length > 0;
+                const title = isSummary ? 'סיכום משימה חדש' : (isShort ? 'התראת חוסר בציוד' : 'עדכון העברת ציוד');
+                const body = `${getMissionObj(a.missionId).fullName}: ${a.fromName} → ${a.toName}`;
+                playChime();
+                showToast(`${title} — ${body}`, isShort ? 'error' : 'info');
+                if ('Notification' in window && Notification.permission === 'granted') {
+                  try { new Notification(title, { body }); } catch (_) {}
+                }
+              }
+            });
+          }
+          list.forEach(a => state.knownAlertIds.add(a.id));
+          state.initialAlertsLoaded = true;
+          state.alerts = list;
+          renderAll();
+        });
+        onSnapshot(colRef('password_requests'), s => { state.passwordRequests = s.docs.map(d => ({ id: d.id, ...d.data() })).sort((a,b) => (b.createdAt||0)-(a.createdAt||0)); renderAll(); });
+        onSnapshot(colRef('audit_logs'), s => { state.auditLogs = s.docs.map(d => ({ id: d.id, ...d.data() })).sort((a,b) => (b.createdAt||0)-(a.createdAt||0)); renderAll(); });
 
-      document.getElementById('screen-loading').classList.add('hidden');
-      const saved = JSON.parse(localStorage.getItem(SESSION_KEY) || 'null');
-      if (saved?.mode === 'commander' && saved.email) { state.mode = 'commander'; state.commanderEmail = saved.email; state.activeMissionId = saved.missionId || 'pnina'; document.getElementById('screen-app').classList.remove('hidden'); switchTab('commander'); renderAll(); }
-      else if (saved?.mode === 'device') { enterDeviceMode(saved.missionId || 'pnina'); }
-      else { document.getElementById('screen-auth').classList.remove('hidden'); }
-    })();
+        document.getElementById('screen-loading').classList.add('hidden');
+        const saved = JSON.parse(localStorage.getItem(SESSION_KEY) || 'null');
+        if (saved?.mode === 'commander' && saved.email) { state.mode = 'commander'; state.commanderEmail = saved.email; state.activeMissionId = saved.missionId || 'pnina'; document.getElementById('screen-app').classList.remove('hidden'); switchTab('commander'); renderAll(); }
+        else if (saved?.mode === 'device') { enterDeviceMode(saved.missionId || 'pnina'); }
+        else { document.getElementById('screen-auth').classList.remove('hidden'); }
+      } catch (err) {
+        document.getElementById('loading-sub').textContent = `שגיאת חיבור ל-Firebase: ${err.code || err.message || ''}`;
+        document.getElementById('btn-retry-init').classList.remove('hidden');
+      }
+    }
+    window.retryInit = () => initApp();
+    initApp();
   </script>
 </body>
 </html>
